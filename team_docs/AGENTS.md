@@ -7,7 +7,7 @@ you have not, then this one.
 
 Audience: our own agents and our teammates' agents. Everything here is English.
 
-## 1. Current state (as of 2026-12-07)
+## 1. Current state (as of 2026-12-09)
 
 **The project has not started.** No GlowsAI instance has been used, no environment has been built, no
 data has been recorded, no policy has been trained, and no report text has been written.
@@ -71,6 +71,10 @@ file sizes. It is idempotent: the PDFs are the source, nothing downstream is edi
    the spec drives how many episodes go where.
 3. **Policy** to train first (spec recommends Diffusion Policy, ACT, or GR00T), once the task is set.
 4. **GlowsAI credentials**: assigned per team by the TA, delivery channel not yet known.
+5. **Windows path**: whether the team takes it at all, and if so whether to use the
+   `--no-install-package torchcodec` flag or make the pin platform-conditional (section 5).
+6. **Git flow**: `workflow_and_commands.md` forbids direct pushes to `main`, but work so far was pushed
+   straight to `main`. Decide which rule the team actually follows before the next push.
 
 ## 4. Known gaps in the setup script
 
@@ -89,15 +93,72 @@ Token handling itself is sound: silent input, immediate CLI login, variable unse
 into the repository; the CLIs keep their own credentials under `$HOME` (`~/.cache/huggingface/token`,
 `~/.netrc`), so those files, not the repo, are the secret surface on each machine.
 
-## 5. Changelog
+## 5. In case Linux is unavailable (Windows fallback)
 
+Status: **analysis only.** Nobody has run any of this. It is recorded so that a group limited to a
+Windows machine (for example a lab PC with an RTX 5060 Ti 16 GB that cannot dual-boot) has a path, and
+so that nobody re-derives it. The course repository is built and documented for Ubuntu; everything
+below is a deliberate deviation that must be disclosed in the report's reproducibility section.
+
+What is genuinely supported: Isaac Sim 5.1 and Isaac Lab 2.3 both list **Windows 11 x64** as a platform
+(16 GB VRAM, driver 580.88 on Windows). What is not supported on Windows is this repository's tooling,
+not the simulator.
+
+| Piece | Why it fails on Windows | Workaround |
+|---|---|---|
+| `scripts/install_sim_host.sh` | bash; checks `glibc` with `getconf`, expects `/usr/lib/x86_64-linux-gnu/libcuda.so.1` and `libEGL_nvidia.so.0`, asks for `apt-get install libvulkan1 libglu1-mesa libxt6 libx11-6`, writes `/usr/share/glvnd/egl_vendor.d/`, activates `.venv/bin/activate` | Build the venv by hand (below). The script is convenience only; the container path is the other supported install and needs no script |
+| `Makefile` targets | POSIX shell (`xhost`, `chown`, `docker run`, `id -u`); `make` absent by default | Call the Python entry points directly: `python scripts/datagen/generate.py`, `python scripts/rollout.py`, `python scripts/store.py` |
+| Isaac Sim container | NVIDIA: the container is Linux-only, and Docker on Windows/WSL is unsupported | Drop it. On Windows the host-native install replaces it, so nothing is lost |
+| `requirements-sim.txt` | a Linux wheel freeze (manylinux CUDA wheels) | Install from Isaac Sim's own Windows distribution and Isaac Lab's Windows instructions instead |
+| `torchcodec==0.5` (`pyproject.toml` line 18) | torchcodec shipped Windows wheels only from 0.7.0; `uv.lock` resolves 0.5 with macos + manylinux wheels only, so `uv sync` fails | `uv sync --no-install-package torchcodec` (no divergence), or change the pin to `"torchcodec==0.5; sys_platform != 'win32'"` and run `uv lock` (diverges from upstream, see below) |
+
+Why dropping torchcodec does not break video: LeRobot 0.4.4 declares it only for non-win32
+(`torchcodec<0.11.0,>=0.2.1; sys_platform != "win32" ...`), requires `av>=15,<16` on every platform,
+and `get_safe_default_codec()` returns `pyav` when torchcodec is missing, logging *"'torchcodec' is not
+available in your platform, falling back to 'pyav' as a default decoder"*. Encoding is PyAV as well
+(`encode_video_frames` uses `av` with `libsvtav1`), and `av-15.1.0-cp311-cp311-win_amd64.whl` exists.
+Expect PyAV to decode more slowly than torchcodec.
+
+Sketch of the Windows setup (Python 3.11, from the repository root):
+
+```powershell
+py -3.11 -m venv .venv-gen
+.venv-gen\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install "lerobot==0.4.4"
+python -c "import av, torchvision; print(av.__version__); torchvision.set_video_backend('pyav')"
+
+uv sync --no-install-package torchcodec          # general environment
+$env:HF_LEROBOT_HOME = "$PWD\datasets"          # or recordings land in %USERPROFILE%\.cache\huggingface\lerobot
+```
+
+Acceptance test, in this order — do not schedule real collection before all three pass:
+
+1. `gym.make('HCIS-CupStacking-SingleArm-v0')` returns an environment, following
+   `docs/getting_started.md` §3 (the task id must resolve, which proves the simulator package installed).
+2. One state-machine episode records with `--use_lerobot_recorder`.
+3. `python scripts/store.py ingest` reads that dataset, which proves the recorder's extra columns
+   survived and that MP4 handling works end to end.
+
+If step 3 fails, stop: a dataset the verifier cannot read is unusable regardless of how well the
+simulation runs. The fallback is the team's GlowsAI account, which needs no Windows work at all.
+
+Editing `pyproject.toml` is a course-file change. The marker variant is safe for graders only because
+it leaves Linux installs untouched, but it must be recorded here and in the report, and `uv.lock` must
+be regenerated and committed with it; the `--no-install-package` flag avoids the divergence entirely.
+
+## 6. Changelog
+
+- **2026-12-09** — Added section 5, the Windows fallback analysis (Isaac Sim on Windows 11, the four
+  Linux-bound layers, the torchcodec/PyAV finding, and the acceptance test). No code or course file
+  changed; nothing executed.
 - **2026-12-07** — Added this file, the root `AGENTS.md`, `markdown/` (three conversions),
   `Assets/` (six spec figures, eighteen slide renders), and `tools/pdf_to_markdown.py`. No course file
   touched. Progress remains "not started"; task still undecided.
 - **2026-12-06** — Repository cloned at `main` = `1d662fc`; `upstream` added with push disabled.
   `team_docs/` received from poeyjeong (setup script, policy notes, report format, workflow).
 
-## 6. Conventions
+## 7. Conventions
 
 - English in every file, commit message, and code comment.
 - No secrets: nothing pasted into a file, nothing committed. The shared HF token and W&B key travel

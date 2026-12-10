@@ -9,7 +9,7 @@ Use the same task configuration and different random seeds across machines.
 
 ```bash
 export HF_USER=YourHFUserName
-export DATASET_ID=$HF_USER/cup-stacking-v6
+export DATASET_ID=$HF_USER/cup-stacking-script-v6
 export SEED=100
 ```
 

@@ -57,12 +57,13 @@
 
 ### 1.3 Weights & Biases：用團隊（Team）
 
-- 由一人在 W&B 建立 Team（例如 `nycu-pai-group3`），邀請 6 人加入。學生可以申請免費的 academic 方案
+- Team 已建立：**`pai-group3`**（<https://wandb.ai/pai-group3>）
+- 加入方式：先到 wandb.ai 註冊帳號（建議用學校信箱），把 W&B username 或註冊 email 給 Raymond，收到邀請信後按接受
 - 每個人用**自己的** API key 登入（`wandb login`），訓練時指定團隊與專案，所有 run 都會集中在同一個專案頁：
   ```bash
-  --wandb.enable=true --wandb.entity=nycu-pai-group3 --wandb.project=cup-stacking
+  --wandb.enable=true --wandb.entity=pai-group3 --wandb.project=cup-stacking
   ```
-- 如果建立 Team 有問題，退而求其次：大家共用一個 W&B 帳號，或把個人專案設成 public 再分享連結
+- 還沒加入 team 的人用上面的參數會上傳失敗；可以先拿掉 `--wandb.entity=pai-group3`，run 會傳到自己的個人帳號
 - **不要把任何 token 或 API key 寫進 repo 或貼在群組公開處**
 
 ### 1.4 命名規則
@@ -197,7 +198,7 @@ lerobot-train \
   --policy.type=diffusion --policy.device=cuda \
   --batch_size=32 --steps=40000 --save_freq=10000 \
   --output_dir=outputs/train/dp_iter1 --job_name=dp_iter1 \
-  --wandb.enable=true --wandb.entity=nycu-pai-group3 --wandb.project=cup-stacking \
+  --wandb.enable=true --wandb.entity=pai-group3 --wandb.project=cup-stacking \
   --policy.repo_id=${HF_USER}/dp_iter1
 ```
 

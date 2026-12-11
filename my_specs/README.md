@@ -1,5 +1,8 @@
 # Group 3 — Cup Stacking specs and workflow
 
+The full step-by-step workflow for the group (setup, iterations, accounts, checklists) is in
+[`group3/WORKFLOW.md`](../group3/WORKFLOW.md).
+
 ## Specs (`my_specs/cup_stacking/`)
 
 | Axis | File | Requirement | Rationale |

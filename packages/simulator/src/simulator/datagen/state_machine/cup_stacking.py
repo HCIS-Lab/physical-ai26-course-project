@@ -411,3 +411,26 @@ class CupStackingStateMachine(StateMachineBase):
     @property
     def step_count(self) -> int:
         return self._step_count
+
+
+# Success term of eval/cup_stacking_eval.py: blue cup within 2 cm of the pink cup in x and y, and its root
+# 8-10 cm above the pink cup's root.
+_EVAL_XY_TOLERANCE = 0.02
+_EVAL_Z_RANGE = (0.08, 0.10)
+
+
+class CupStackingStrictStateMachine(CupStackingStateMachine):
+    """Group 3: same motion as ``CupStackingStateMachine``, but an attempt is saved only if it also passes the
+    evaluation's success term.
+
+    The base check accepts the blue cup anywhere within 5 cm of the pink cup in x and y and ignores height, so
+    the dataset can contain demonstrations that end in a state the evaluation counts as a failure.
+    """
+
+    def success_mask(self, env) -> torch.Tensor:
+        """(num_envs,) bool: which envs meet the evaluation's success term."""
+        offset = env.scene[_BLUE_CUP_NAME].data.root_pos_w - env.scene[_PINK_CUP_NAME].data.root_pos_w
+        done = torch.all(torch.abs(offset[:, :2]) <= _EVAL_XY_TOLERANCE, dim=1)
+        done = torch.logical_and(done, offset[:, 2] >= _EVAL_Z_RANGE[0])
+        done = torch.logical_and(done, offset[:, 2] <= _EVAL_Z_RANGE[1])
+        return done

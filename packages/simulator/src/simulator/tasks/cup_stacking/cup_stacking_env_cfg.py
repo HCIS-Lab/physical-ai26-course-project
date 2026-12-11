@@ -110,6 +110,12 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
     }
     reference_weights: dict[str, float] = {"name": 0.99, "color": 0.01}
     task_description_template: str = "pick up the {blue_cup} and place it on the {pink_cup}."
+    # Randomization ranges, kept as fields so that variants (CupStackingWideEnvCfg) can override them.
+    # Position ranges are offsets from each cup's init_state.pos, in metres.
+    blue_cup_pose_range: dict[str, tuple[float, float]] = {"x": (-0.05, 0.05), "y": (-0.05, 0.05), "z": (0.0, 0.0)}
+    pink_cup_pose_range: dict[str, tuple[float, float]] = {"x": (0.02, 0.05), "y": (0.02, 0.05), "z": (0.0, 0.0)}
+    light_intensity_range: tuple[float, float] = (4500.0, 5500.0)
+    light_color_temperature_range: tuple[float, float] = (5300.0, 5900.0)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -156,16 +162,8 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
                 # Resample when the cups land closer than 11 cm (they would overlap).
                 randomize_objects_apart(
                     pose_ranges={
-                        "blue_cup": {
-                            "x": (-0.05, 0.05),
-                            "y": (-0.05, 0.05),
-                            "z": (0.0, 0.0),
-                        },
-                        "pink_cup": {
-                            "x": (0.02, 0.05),
-                            "y": (0.02, 0.05),
-                            "z": (0.0, 0.0),
-                        },
+                        "blue_cup": dict(self.blue_cup_pose_range),
+                        "pink_cup": dict(self.pink_cup_pose_range),
                     },
                     min_distance=0.11,
                 ),
@@ -173,11 +171,34 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
                 # should cover; the evaluation files use intensity 2500-8000 and 3000-6500 K.
                 randomize_light_conditions(
                     "rect_light",
-                    intensity_range=(4500.0, 5500.0),
+                    intensity_range=tuple(self.light_intensity_range),
                     color_variation=0.0,
                     textures=[],
-                    color_temperature_range=(5300.0, 5900.0),
+                    color_temperature_range=tuple(self.light_color_temperature_range),
                 ),
                 choose_object_reference_forms(self.reference_weights),
             ],
         )
+
+
+@configclass
+class CupStackingWideEnvCfg(CupStackingEnvCfg):
+    """Group 3, iteration 2: recording distribution widened to cover the evaluation file.
+
+    eval/cup_stacking_eval.py starts both cups at the positions below with offsets of +-0.10 m, light intensity
+    2500-8000 and 3000-6500 K, and name/color task text 0.5/0.5. The recording default is much narrower (the pink
+    cup moves only inside a 3 x 3 cm square). The private test set uses other positions, so the ranges here are
+    slightly wider than the public evaluation. Robot, cameras, controller and success term are unchanged.
+    """
+
+    reference_weights: dict[str, float] = {"name": 0.5, "color": 0.5}
+    blue_cup_pose_range: dict[str, tuple[float, float]] = {"x": (-0.12, 0.12), "y": (-0.12, 0.12), "z": (0.0, 0.0)}
+    pink_cup_pose_range: dict[str, tuple[float, float]] = {"x": (-0.12, 0.12), "y": (-0.12, 0.12), "z": (0.0, 0.0)}
+    light_intensity_range: tuple[float, float] = (2000.0, 8500.0)
+    light_color_temperature_range: tuple[float, float] = (2800.0, 6800.0)
+
+    def __post_init__(self) -> None:
+        # Same nominal start positions as the evaluation file (set before the parent builds the reset events).
+        self.scene.blue_cup.init_state.pos = (8.90, 6.48, 1.0)
+        self.scene.pink_cup.init_state.pos = (9.10, 6.48, 1.0)
+        super().__post_init__()

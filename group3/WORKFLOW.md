@@ -46,14 +46,20 @@
 - 開機設定：GPU 選 RTX 4090 → Type 選 Virtual Machine → 映像檔選 **Isaac Sim 5.1.0 Isaac Lab 2.3.2**（`img-nlb95mqg`）
 - 開關機請登記在第 7 節的使用紀錄
 
-### 1.2 Hugging Face：建議建一個組織
+### 1.2 Hugging Face：各自帳號、一律公開
 
-- 由一人建立 HF Organization（例如 `nycu-pai-group3`），把 6 人都加為成員（write 權限）
-- 每個人用**自己的** token 登入（`hf auth login`），但上傳目標都設成組織：
+- 不建組織。每個人用**自己的** token 登入（`hf auth login`），上傳到自己的帳號：
   ```bash
-  export HF_USER=nycu-pai-group3   # 每開一個新 terminal 都要設定
+  export HF_USER=<你的 HF 帳號>   # 每開一個新 terminal 都要設定
   ```
-- 這樣資料集與模型都在同一個地方，報告第 7 節直接貼組織下的連結
+- **上傳的資料集與模型一律設成 public**，上傳後到 HF 網頁確認一次（報告第 7 節要求公開連結）
+- **每次上傳完，把連結和 commit hash 記到第 7 節的使用紀錄**，不然寫報告時會找不到
+- 要用別人收的資料集或模型時，直接寫對方的帳號（公開的 repo 不用權限就能下載）：
+  ```bash
+  --dataset.repo_id=<對方的 HF 帳號>/cup_stacking_iter1
+  hf download <對方的 HF 帳號>/dp_iter1 --repo-type model --local-dir checkpoints/dp_iter1
+  ```
+- 只有擁有者能更新自己的 repo：要對別人的資料集補資料，就下載後用自己的帳號另存一個新名稱（例如 `cup_stacking_iter2b`）
 
 ### 1.3 Weights & Biases：用團隊（Team）
 
@@ -103,7 +109,7 @@ make install-sim          # 模擬器環境 .venv-sim（下載約 20GB，會很�
 make launch-gen           # 進入 (general) 環境
 hf auth login
 wandb login
-export HF_USER=nycu-pai-group3
+export HF_USER=<你的 HF 帳號>
 ```
 
 ### A4. 一律在 tmux 裡工作
@@ -271,7 +277,7 @@ hf upload ${HF_USER}/<資料集或模型> <本機路徑> --repo-type dataset   #
 
 ### 使用紀錄（請大家自己填）
 
-| 日期 | 誰 | 開機 → Release 時間 | 做了什麼 | 產出（HF 連結 / 成功率） |
+| 日期 | 誰 | 開機 → Release 時間 | 做了什麼 | 產出（HF 連結 + commit hash / 成功率） |
 |---|---|---|---|---|
 | | | | | |
 

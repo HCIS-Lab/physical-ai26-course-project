@@ -23,7 +23,9 @@ Everything else is course material. Treat it as **read-only**:
 
 Section 5.4.3 of the spec invites collection-side changes to `packages/simulator/src/simulator/tasks/`
 and to the state-machine constants. That is a course-code edit: propose it in `team_docs/` and let a
-human sign off before touching it, and state in the report that rollout still uses `eval/`.
+human sign off before touching it, and state in the report that rollout still uses `eval/`. The
+cup-stacking edit this branch carries (spawn centres, pose jitter, light ranges, reference weights) is
+declared in `team_docs/AGENTS.md` §6 and was requested by the team lead on `exp/entry-cup-stack`.
 
 If course code appears broken, report it in `team_docs/` and let a human raise it upstream. Do not
 patch it locally: the graders run the course code, and a local patch makes our numbers unreproducible.
@@ -53,8 +55,10 @@ patch it locally: the graders run the course code, and a local patch makes our n
   and `docs/object_property.md` explain how to choose each value.
 - Keep the name and colour phrases in `object_property.ttl` verbatim. They come from the evaluation
   files; rewording them makes instructions count as unrecognized references.
-- The task and the axis are **not chosen yet**. Do not create a task-specific spec until the team
-  records both decisions in `team_docs/AGENTS.md`.
+- The task and the axis are **chosen**: Cup Stacking (`HCIS-CupStacking-SingleArm-v0`), Entry Level,
+  with Object Poses (`my_specs/cup_stacking/object_pose.ttl`) as the report's axis and Image
+  Augmentations as a secondary check. The numbers and the reasoning are in `team_docs/AGENTS.md` §3.
+  Do not add a spec for another task or axis until that decision is recorded there.
 
 ## 4. Course facts that constrain the work (NTHU)
 

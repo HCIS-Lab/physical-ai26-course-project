@@ -38,13 +38,16 @@ class CupStackingSceneCfg(SingleArmFrankaTaskSceneCfg):
     # randomized and recorded (recorded_light_names).
     rect_light: AssetBaseCfg = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Scene/RectLight")
 
+    # Spawn positions copied from eval/cup_stacking_eval.py (collection-side change, course spec
+    # section 5.4.3, declared in team_docs/AGENTS.md): recording starts from the same cup centres the
+    # graded rollout uses, so a coverage spec over the +-0.1 m jitter describes the graded distribution.
     blue_cup: RigidObjectCfg = RigidObjectCfg(
         prim_path="{ENV_REGEX_NS}/Scene/blue_cup",
         spawn=sim_utils.UsdFileCfg(
             usd_path=str(KITCHEN_OBJECTS_ROOT / "BlueCup" / "BlueCup.usd"),
             mass_props=MassPropertiesCfg(mass=0.1),
         ),
-        init_state=RigidObjectCfg.InitialStateCfg(pos=(8.95, 6.52, 1.0), rot=(1.0, 0.0, 0.0, 0.0)),
+        init_state=RigidObjectCfg.InitialStateCfg(pos=(8.90, 6.48, 1.0), rot=(1.0, 0.0, 0.0, 0.0)),
     )
 
     pink_cup: RigidObjectCfg = RigidObjectCfg(
@@ -53,7 +56,7 @@ class CupStackingSceneCfg(SingleArmFrankaTaskSceneCfg):
             usd_path=str(KITCHEN_OBJECTS_ROOT / "PinkCup" / "PinkCup.usd"),
             mass_props=MassPropertiesCfg(mass=0.1),
         ),
-        init_state=RigidObjectCfg.InitialStateCfg(pos=(9.07, 6.43, 1.0), rot=(1.0, 0.0, 0.0, 0.0)),
+        init_state=RigidObjectCfg.InitialStateCfg(pos=(9.10, 6.48, 1.0), rot=(1.0, 0.0, 0.0, 0.0)),
     )
 
 
@@ -104,11 +107,13 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
     # Object Properties axis (STAR-Gen S-PROP): how the task text refers to each object, {form: phrase}.
     # The objects never change; only the words do. "name" refers by name, "color" by color only.
     # reference_weights sets how often each form is used (one form per episode, for every object).
+    # Collection-side change (course spec section 5.4.3, declared in team_docs/AGENTS.md): 0.5/0.5 as in
+    # eval/cup_stacking_eval.py, so the recorded task texts cover both forms instead of 1 % colour.
     object_references: dict[str, dict[str, str]] = {
         "blue_cup": {"name": "blue cup", "color": "blue object"},
         "pink_cup": {"name": "pink cup", "color": "pink object"},
     }
-    reference_weights: dict[str, float] = {"name": 0.99, "color": 0.01}
+    reference_weights: dict[str, float] = {"name": 0.5, "color": 0.5}
     task_description_template: str = "pick up the {blue_cup} and place it on the {pink_cup}."
 
     def __post_init__(self) -> None:
@@ -153,30 +158,34 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
         domain_randomization(
             self,
             random_options=[
+                # Collection-side change (course spec section 5.4.3, declared in team_docs/AGENTS.md):
+                # both cups jitter over +-0.1 m in x and y, the box eval/cup_stacking_eval.py randomizes,
+                # so the recorded coverage and the graded rollout share one start distribution.
                 # Resample when the cups land closer than 11 cm (they would overlap).
                 randomize_objects_apart(
                     pose_ranges={
                         "blue_cup": {
-                            "x": (-0.05, 0.05),
-                            "y": (-0.05, 0.05),
+                            "x": (-0.1, 0.1),
+                            "y": (-0.1, 0.1),
                             "z": (0.0, 0.0),
                         },
                         "pink_cup": {
-                            "x": (0.02, 0.05),
-                            "y": (0.02, 0.05),
+                            "x": (-0.1, 0.1),
+                            "y": (-0.1, 0.1),
                             "z": (0.0, 0.0),
                         },
                     },
                     min_distance=0.11,
                 ),
-                # The scene's RectLight, the light the evaluation files randomize. Choose the ranges your data
-                # should cover; the evaluation files use intensity 2500-8000 and 3000-6500 K.
+                # The scene's RectLight, the light the evaluation files randomize. Collection-side change
+                # (course spec section 5.4.3): the evaluation's own ranges, so the lighting spec is both
+                # reachable at recording time and comparable with the rollout.
                 randomize_light_conditions(
                     "rect_light",
-                    intensity_range=(4500.0, 5500.0),
+                    intensity_range=(2500.0, 8000.0),
                     color_variation=0.0,
                     textures=[],
-                    color_temperature_range=(5300.0, 5900.0),
+                    color_temperature_range=(3000.0, 6500.0),
                 ),
                 choose_object_reference_forms(self.reference_weights),
             ],

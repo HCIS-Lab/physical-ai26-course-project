@@ -7,15 +7,25 @@ you have not, then this one.
 
 Audience: our own agents and our teammates' agents. Everything here is English.
 
-## 1. Current state (as of 2026-12-09)
+## 1. Current state (as of 2026-12-12)
 
-**The project has not started.** No GlowsAI instance has been used, no environment has been built, no
-data has been recorded, no policy has been trained, and no report text has been written.
+**Decisions taken, nothing executed on the GPU yet.** The team runs **Cup Stacking**
+(`HCIS-CupStacking-SingleArm-v0`, Entry Level) and verifies **Object Poses**
+(`my_specs/cup_stacking/object_pose.ttl`), with Image Augmentations checked as a secondary gate.
 
-The team has **not yet chosen which Entry Level task to run**. That is the first blocking decision;
-the second is the verification axis and its thresholds, which must be fixed before recording because
-the spec decides how many episodes go in each cell. Nothing downstream of either should be built until
-both are recorded in section 3.
+| What | State |
+|---|---|
+| Task | **Decided**: Cup Stacking, Entry Level |
+| Verification axis | **Decided**: Object Poses; `image_augmentation.ttl` is a second, optional check |
+| Specs | `my_specs/cup_stacking/object_pose.ttl` and `image_augmentation.ttl`, filled in and locally exercised |
+| Pipeline | `run_entry_cup_stack.sh` runs setup, collection, ingest, verify, training, rollout and compare in one command |
+| GlowsAI | **No instance used yet**: no dataset recorded, no policy trained, no rollout run |
+| Report | `report_draft.md` still empty; the pipeline writes a per-run summary to feed sections 2-4 |
+
+Cup Stacking was ranked easiest by the 2026-12-06 analysis (shortest episodes, one grasp, two tracked
+objects) and confirmed by the team on 2026-12-12. The verification axis is Object Poses because the
+cups' start box is the one factor this task randomizes on both sides, recording and `eval/`, so a
+coverage spec on it is reachable at recording time and directly comparable with the graded rollout.
 
 | Task | Task ID | Objects | Success condition | Episode length |
 |---|---|---|---|---|
@@ -23,14 +33,8 @@ both are recorded in section 3.
 | Cutlery Arrangement | `HCIS-CutleryArrangement-SingleArm-v0` | `plate`, `fork`, `knife` | fork and knife each inside a 10x10 cm square centred 12 cm from the plate centre, fork at smaller x | 40 s |
 | Toy Blocks Collection | `HCIS-ToyBlocksCollection-SingleArm-v0` | `green_block`, `blue_block`, `red_block`, `storage_box` | every block inside the storage-box footprint shrunk by 1 cm per side, 0-11 cm above the box bottom | 60 s |
 
-An analysis on 2026-12-06 ranked Cup Stacking easiest (shortest episodes, one grasp, two tracked
-objects), then Cutlery Arrangement, then Toy Blocks Collection, and proposed Image Augmentations
-(V-AUG) as the cheapest honest verification axis because ACT and Diffusion Policy ignore the task text.
-That is analysis, not a decision. Do not treat it as settled, and do not start task-specific work on
-its basis.
-
-Also unchanged: GlowsAI account credentials are not in the team's hands yet, so no GPU work is
-possible. The submission is the NTHU Entry Level only, due 21 December, 12:00 noon, via NTU COOL.
+Also unchanged: GlowsAI account credentials arrive from the TA, so the GPU steps wait for them. The
+submission is the NTHU Entry Level only, due 21 December, 12:00 noon, via NTU COOL.
 
 ## 2. Files
 
@@ -38,8 +42,10 @@ possible. The submission is the NTHU Entry Level only, due 21 December, 12:00 no
 |---|---|---|
 | `AGENTS.md` | This file: map, progress, changelog, conventions | Update it in the same commit as any file change here |
 | `README.md` | Human quick start: clone, run the setup script, document index | Written by poeyjeong |
-| `setup_team_env.sh` | Setup automation (469 lines): conda check, upstream remote, `make install-gen`, optional `make install-sim`, silent HF and W&B login prompts | See known gaps in section 4 |
-| `submission_and_requirements.md` | Deadlines, GlowsAI credits, grading weights, zip structure | |
+| `setup_team_env.sh` | Setup automation: conda check, upstream remote, `make install-gen`, optional `make install-sim`, HF and W&B login | Non-interactive flags `--yes --skip-gen --skip-sim --skip-login --load-env`; see section 4 |
+| `run_entry_cup_stack.sh` | **The pipeline**: setup, collection, ingest, verify, training, rollout, compare, and a per-run `summary.md` | `--smoke` proves the chain end to end, `--dry-run` prints every command; Linux + GNU `find` only |
+| `entry_cup_stack_runbook.md` | How to run the pipeline on GlowsAI, what each stage produces, what to paste into the report, troubleshooting | Read this before touching the instance |
+| `submission_and_requirements.md` | Deadlines, GlowsAI credits, grading weights, zip structure | | |
 | `technical_report_format.md` | The seven mandatory report sections | |
 | `workflow_and_commands.md` | Git rules, HF commands, environment setup, experiment checklist | |
 | `report_draft.md` | Workspace for report prose before PDF export | Empty (0 bytes) |
@@ -53,6 +59,10 @@ possible. The submission is the NTHU Entry Level only, due 21 December, 12:00 no
 | `Assets/glowsai-walkthrough/` | 18 page renders of the walkthrough, 200 dpi | PNG |
 | `tools/pdf_to_markdown.py` | Regenerates everything under `markdown/` and `Assets/` from the three PDFs | Needs `poppler-utils`, `tesseract`, and `file`; writes its temporary renders to `~/.hermes/cache/scratch` |
 
+Outside this folder, the branch adds `my_specs/cup_stacking/object_pose.ttl` and
+`my_specs/cup_stacking/image_augmentation.ttl` (the filled specs) and carries one declared
+collection-side edit to the cup-stacking task config (section 6).
+
 Run the converter from the repository root:
 
 ```bash
@@ -62,36 +72,57 @@ python3 team_docs/tools/pdf_to_markdown.py
 It reads the PDFs in this folder, rewrites `markdown/` and `Assets/`, and prints the figure list and
 file sizes. It is idempotent: the PDFs are the source, nothing downstream is edited by hand.
 
-## 3. Open decisions
+## 3. Decisions
 
-1. **Which task** (Cup Stacking / Cutlery Arrangement / Toy Blocks Collection). Blocks collection,
-   training, and the report.
-2. **Which verification axis** (`object_pose`, `image_augmentation`, `object_property`) and the numbers
-   in its spec: area, cell counts, minimum episodes per cell. Must be fixed before recording, because
-   the spec drives how many episodes go where.
-3. **Policy** to train first (spec recommends Diffusion Policy, ACT, or GR00T), once the task is set.
+1. **Task: Cup Stacking** (`HCIS-CupStacking-SingleArm-v0`). Decided 2026-12-12.
+2. **Verification axis: Object Poses**, with the numbers of `my_specs/cup_stacking/object_pose.ttl`:
+
+   | Object | Area (m, env-local) | Grid | Minimum episodes per cell |
+   |---|---|---|---|
+   | `blue_cup` | x 8.80-9.00, y 6.38-6.58 | 2x2, 10 cm cells | 2 |
+   | `pink_cup` | x 9.00-9.20, y 6.38-6.58 | 2x2, 10 cm cells | 2 |
+
+   The areas are the eval spawn centres (8.90/6.48 and 9.10/6.48) plus the `+-0.1 m` jitter that both
+   the task config and `eval/cup_stacking_eval.py` apply, so the spec asks only for starts the
+   recorder can actually draw, and every graded rollout start is classifiable. A 2x2 grid keeps every
+   cell reachable in a 40-attempt run; two episodes per cell is the smallest count this team calls
+   "covered". `image_augmentation.ttl` (intensity 2500-8000, 3000-6500 K, 2x2 bins, 2 per cell) is
+   verified in the same run but is not the axis the report argues from.
+3. **Policy**: Diffusion Policy (`--policy.type=diffusion`) is the pipeline default. ACT is the
+   fallback if Diffusion Policy does not fit or trains badly on the RTX 4090.
 4. **GlowsAI credentials**: assigned per team by the TA, delivery channel not yet known.
-5. **Windows path**: whether the team takes it at all, and if so whether to use the
-   `--no-install-package torchcodec` flag or make the pin platform-conditional (section 5).
-6. **Git flow**: `workflow_and_commands.md` forbids direct pushes to `main`, but work so far was pushed
-   straight to `main`. Decide which rule the team actually follows before the next push.
+5. **Windows path**: not taken; the pipeline targets the Linux GlowsAI instance.
+6. **Git flow**: work goes on `exp/entry-cup-stack`, then a pull request per
+   `workflow_and_commands.md`. The branch was requested directly by the team lead.
 
-## 4. Known gaps in the setup script
+## 4. Known gaps and upstream defects
 
-Recorded here so nobody re-discovers them, and so the fix is visible before anyone runs it on GlowsAI:
+The five setup-script gaps recorded on 2026-12-09 are now fixed in `setup_team_env.sh`:
 
-- Lines 28-35 delete a repository-root `.env` unconditionally. The intent (keep credentials out of the
-  repo) is right, but the repair is destructive, and `.gitignore` has no `.env` entry, so the rule is
-  only enforced by that deletion.
-- Line 157 adds `upstream` but leaves its push URL enabled. It should be `no_push`.
-- Line 379 exports the shared HF account `HF_USER=poeyjeong` (lines 397 and 468 only print it).
-- Lines 337, 404, and 431 block on `read` with no non-interactive path, so the script hangs over SSH or
-  in any scripted run. A `--yes` flag plus `HF_TOKEN` / `WANDB_API_KEY` fallbacks would fix it.
-- Line 298 initialises the IsaacLab submodule only on Windows; on Linux it relies on the Makefile.
+- The repository-root `.env` is no longer deleted. The script keeps it and adds `.env` to
+  `.git/info/exclude` (the root `.gitignore` is a course file and stays untouched).
+- `upstream` now gets `set-url --push no_push` on every run, whether or not it already existed.
+- `HF_USER` is `${HF_USER:-poeyjeong}` instead of a hardcoded export.
+- The three `read -r -s` prompts (simulator install, HF token, W&B key) have non-interactive paths:
+  `--yes`, `--skip-sim`, `--skip-login`, plus `HF_TOKEN` / `WANDB_API_KEY` from the environment, and
+  no prompt ever runs when stdin is not a TTY.
+- The IsaacLab submodule is still initialized through the Makefile on Linux, as before.
 
-Token handling itself is sound: silent input, immediate CLI login, variable unset. Nothing is written
+Token handling stays as it was: silent input, immediate CLI login, variable unset. Nothing is written
 into the repository; the CLIs keep their own credentials under `$HOME` (`~/.cache/huggingface/token`,
 `~/.netrc`), so those files, not the repo, are the secret surface on each machine.
+
+Two defects in the read-only course code are worth knowing, both reproduced on 2026-12-12 with a
+synthetic dataset and a synthetic rollout log:
+
+- **`scripts/store.py verify --json` and `compare --json` crash** with
+  `TypeError: Object of type Decimal is not JSON serializable` as soon as an `image_augmentation` spec
+  is part of the run. The lighting requirement's bounds are `xsd:decimal` in the TTL, rdflib returns
+  `Decimal`, and `_write_json` serializes it with plain `json.dumps`. A pose-only spec serializes
+  fine. The comparison itself is correct; only the JSON write fails, with exit 1.
+- **Workaround in this branch**: the pipeline never passes `--json`; `run_entry_cup_stack.sh` reads the
+  plain-text report and writes the numbers into `summary.md`. Report the bug upstream rather than
+  patching `scripts/store.py`, which the graders run.
 
 ## 5. In case Linux is unavailable (Windows fallback)
 
@@ -147,8 +178,48 @@ Editing `pyproject.toml` is a course-file change. The marker variant is safe for
 it leaves Linux installs untouched, but it must be recorded here and in the report, and `uv.lock` must
 be regenerated and committed with it; the `--no-install-package` flag avoids the divergence entirely.
 
-## 6. Changelog
+## 6. Collection-side changes (course spec section 5.4.3)
 
+Section 5.4.3 of the course spec invites changes on the collection side, and `docs/getting_started.md`
+§5 names the ones that matter: the object randomization ranges, the light ranges, and how often the
+task text refers to the objects by colour. This branch makes them in one file:
+
+`packages/simulator/src/simulator/tasks/cup_stacking/cup_stacking_env_cfg.py`
+
+| Setting | Was | Now | Why |
+|---|---|---|---|
+| `blue_cup` `init_state.pos` | `(8.95, 6.52, 1.0)` | `(8.90, 6.48, 1.0)` | The centre `eval/cup_stacking_eval.py` spawns from |
+| `pink_cup` `init_state.pos` | `(9.07, 6.43, 1.0)` | `(9.10, 6.48, 1.0)` | The centre `eval/cup_stacking_eval.py` spawns from |
+| `pose_ranges` `blue_cup` x/y | `-0.05..0.05` | `-0.1..0.1` | The eval's jitter box |
+| `pose_ranges` `pink_cup` x/y | `0.02..0.05` | `-0.1..0.1` | The eval's jitter box |
+| `randomize_light_conditions` intensity | `4500..5500` | `2500..8000` | The eval's range, so the lighting spec is reachable |
+| `randomize_light_conditions` colour temperature | `5300..5900` K | `3000..6500` K | The eval's range |
+| `reference_weights` | `name 0.99 / color 0.01` | `0.5 / 0.5` | The eval uses both forms equally; at 1 % colour the recording would miss the form |
+
+Declaration and constraints:
+
+- The graded rollout is unaffected: `eval/cup_stacking_eval.py` is untouched and reads its own spawn
+  positions and ranges, so the report must still say that rollout uses `eval/` and these values only
+  shape the recording.
+- Recorded data now spans the evaluation's start and lighting distribution. Without the spawn-centre
+  change the recording box overlapped only about 60 % of the graded start box, so `store.py compare`
+  would have called most graded runs out-of-distribution by construction.
+- **Sign-off**: the team lead requested this branch and reviewed the change on it. If it is ever
+  rejected, reverting the file restores stock recording; the specs' areas must then change to the stock
+  boxes (`blue_cup` x 8.90-9.00, y 6.47-6.57; `pink_cup` x 9.09-9.12, y 6.45-6.48) and the lighting
+  spec to 4500-5500 / 5300-5900 K, or the dataset cannot meet them.
+- Nothing else in `packages/`, `scripts/`, `eval/`, `specs/` changes. `scripts/rollout.py` carries one
+  upstream commit (`99327bf`, re-render after reset) cherry-picked from `HCIS-lab` so the rollout's
+  first frame is not stale; it is upstream code, not a local patch.
+
+## 7. Changelog
+
+- **2026-12-12** — Task and axis decided (Cup Stacking / Object Poses). Added
+  `my_specs/cup_stacking/object_pose.ttl` and `image_augmentation.ttl`, `run_entry_cup_stack.sh`,
+  `entry_cup_stack_runbook.md`, the five setup-script fixes, the declared collection-side edit
+  (section 6), and the two upstream `--json` defects (section 4). Locally exercised: a synthetic
+  40-episode dataset met both specs (4/4 cells each) and a synthetic 50-run rollout log compared
+  cleanly with 50/50 runs in distribution against the pose box. No GPU run yet.
 - **2026-12-09** — Added section 5, the Windows fallback analysis (Isaac Sim on Windows 11, the four
   Linux-bound layers, the torchcodec/PyAV finding, and the acceptance test). No code or course file
   changed; nothing executed.
@@ -158,15 +229,16 @@ be regenerated and committed with it; the `--no-install-package` flag avoids the
 - **2026-12-06** — Repository cloned at `main` = `1d662fc`; `upstream` added with push disabled.
   `team_docs/` received from poeyjeong (setup script, policy notes, report format, workflow).
 
-## 7. Conventions
+## 8. Conventions
 
 - English in every file, commit message, and code comment.
 - No secrets: nothing pasted into a file, nothing committed. The shared HF token and W&B key travel
-  through private chat only.
+  through private chat only, or through a repo-root `.env` that `.git/info/exclude` ignores.
 - `origin` is ours; `upstream` is fetch-only and gets no pushes at all. Branch, push the branch, open a
   pull request; direct pushes to `main` are forbidden by `workflow_and_commands.md`.
 - Datasets and policies live on the Hub as `poeyjeong/<repo_name>` and `poeyjeong/<policy_name>`; the
   local copies sit in `datasets/poeyjeong/<repo_name>` and `checkpoints/<policy_name>` on the GlowsAI
   instance, both gitignored. Record the Hub commit hash of every dataset and checkpoint used in the report.
 - Commit messages say what changed in `team_docs/`. Outside `team_docs/`, `my_specs/`, and the root
-  `AGENTS.md`, the repository should stay identical to upstream.
+  `AGENTS.md`, the repository should stay identical to upstream apart from the declared edit in
+  section 6.

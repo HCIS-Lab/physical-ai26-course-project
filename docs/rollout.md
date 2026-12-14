@@ -87,9 +87,23 @@ python scripts/rollout.py \
 | `--num_envs` | Number of environments simulated in parallel (default 1); this many episodes run at once, and the total is still capped by `--eval_rounds`. |
 | `--headless` | Runs without the GUI window. |
 
-Besides the success rate, every rollout writes a per-episode log to
-`outputs/rollout/<timestamp>.jsonl` (no flag needed). After a header line,
-there is one line per episode:
+Every rollout writes a log to `outputs/rollout/<timestamp>.jsonl`. Read the
+first line to see which experiment ran.
+
+| Header fields | What they tell you |
+|---|---|
+| `task_input`, `task`, `eval_file`, `eval_sha256` | The original task argument, resolved task ID, and the evaluation file and hash |
+| `policy_type`, `checkpoint`, `checkpoint_folder` | The policy type, original checkpoint argument, and local folder it resolves to when the header is written. |
+| `training_dataset` | The repo ID, local dataset root, and revision available in the checkpoint's `train_config.json`. A missing config or dataset reference gives `null`. |
+| `action_horizon`, `action_horizon_override` | The policy's configured `n_action_steps` after loading, and the command-line override if supplied. A policy without this setting logs a `null` horizon. |
+| `seed`, `num_envs`, `eval_rounds`, `episode_length_s` | The scene seed, parallel environment count, requested number of episodes, and configured duration. When `eval_rounds` is zero, the default timeout is disabled. |
+| `step_hz`, `device`, `headless`, `policy_language_instruction` | The wall-clock step rate limit, simulation device, GUI mode, and optional task text override |
+
+For example, `"action_horizon": 20, "action_horizon_override": null` means
+the checkpoint supplied the horizon of 20. Existing version-1 logs are still
+readable, with these additional fields available on new runs.
+
+After the header, there is one line per episode.
 
 ```json
 {"type": "episode", "episode": 3, "status": "failed",

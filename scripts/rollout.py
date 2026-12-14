@@ -335,12 +335,17 @@ class LeRobotSyncPolicy:
             f"Loading local LeRobot policy '{policy_type}' from {pretrained_name_or_path}...",
             flush=True,
         )
-        # Strip training-only fields that newer LeRobot adds but the
-        # inference-side LeRobot doesn't accept. Safe because these flags
-        # never affect inference. See _patch_lerobot_config above.
-        _patch_lerobot_config(pretrained_name_or_path)
         policy_class = get_policy_class(policy_type)
-        self.policy = policy_class.from_pretrained(pretrained_name_or_path, local_files_only=True)
+        checkpoint = _Path(pretrained_name_or_path)
+        if policy_type == "groot" and (checkpoint / "adapter_model.safetensors").is_file():
+            from train_groot_nf4 import load_nf4_policy
+
+            self.policy = load_nf4_policy(policy_class, checkpoint, device)
+        else:
+            _patch_lerobot_config(pretrained_name_or_path)
+            self.policy = policy_class.from_pretrained(
+                pretrained_name_or_path, local_files_only=True
+            )
         self.policy.to(device)
         self.policy.eval()
         if actions_per_chunk is not None:
@@ -529,27 +534,77 @@ def _repo_relative(path: str) -> str:
     return path if relative.startswith("..") else relative
 
 
-def open_rollout_log(env_cfg, task_id: str, env) -> RolloutLogWriter:
-    """Start the per-episode log outputs/rollout/<timestamp>.jsonl, read by `store.py compare --rollout-log`.
+def _training_dataset(checkpoint_folder: _Path | None) -> dict[str, str] | None:
+    """Read the dataset reference saved with a local LeRobot checkpoint."""
+    if checkpoint_folder is None:
+        return None
+    try:
+        config_path = checkpoint_folder / "train_config.json"
+        dataset = _json.loads(config_path.read_text(encoding="utf-8"))["dataset"]
+    except (OSError, ValueError, KeyError, TypeError):
+        # Exported checkpoints can run without a training config.
+        return None
+    if not isinstance(dataset, dict):
+        return None
+    return {
+        key: dataset[key]
+        for key in ("repo_id", "root", "revision")
+        if isinstance(dataset.get(key), str)
+    } or None
 
-    Call after the first reset: the header records the robot base and fixed object poses, which never change.
-    It also records the eval file path and its SHA-256, so a log can be traced back to the exact eval settings.
-    """
+
+def open_rollout_log(
+    env_cfg,
+    task_id: str,
+    env: ManagerBasedRLEnv,
+    action_horizon: int | None,
+) -> RolloutLogWriter:
+    """Write the experiment settings and scene poses after reset and policy setup."""
+    checkpoint = _Path(args_cli.policy_checkpoint_path)
+    checkpoint_folder = checkpoint.resolve() if checkpoint.is_dir() else None
     eval_file = _repo_relative(inspect.getsourcefile(type(env_cfg)))
     eval_sha = file_sha256(eval_file)
-    path = os.path.join("outputs", "rollout", f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl")
+    step_label = None
+    # Standard layout: <run>/checkpoints/<step>/pretrained_model.
+    if checkpoint.name == "pretrained_model" and checkpoint.parent.parent.name == "checkpoints":
+        model_name = checkpoint.parent.parent.parent.name
+        step_name = checkpoint.parent.name
+        if step_name == "last" and checkpoint_folder is not None:
+            step_name = checkpoint_folder.parent.name
+        if step_name.isascii() and step_name.isdecimal():
+            step = int(step_name)
+            step_label = f"{step // 1000}k" if step and step % 1000 == 0 else str(step)
+    else:
+        model_name = checkpoint.name if checkpoint.name != "pretrained_model" else ""
+    model_name = model_name or args_cli.policy_type
+    horizon_label = f"h{action_horizon}" if action_horizon is not None else None
+    timestamp = time.strftime("%Y%m%d-%H%M%S")
+    filename = "_".join(part for part in (model_name, step_label, horizon_label, timestamp) if part)
+    path = os.path.join("outputs", "rollout", f"{filename}.jsonl")
     header = {
         "eval_file": eval_file,
         "eval_sha256": eval_sha,
         "task": task_id,
-        "seed": args_cli.seed,
+        "task_input": args_cli.task,
+        "policy_type": args_cli.policy_type,
         "checkpoint": args_cli.policy_checkpoint_path,
-        "num_envs": args_cli.num_envs,
+        "checkpoint_folder": _repo_relative(str(checkpoint_folder)) if checkpoint_folder else None,
+        "training_dataset": _training_dataset(checkpoint_folder),
+        "action_horizon": action_horizon,
+        "action_horizon_override": args_cli.policy_action_horizon,
+        "policy_language_instruction": args_cli.policy_language_instruction,
+        "eval_rounds": args_cli.eval_rounds,
+        "seed": env_cfg.seed,
+        "num_envs": env.num_envs,
         "episode_length_s": env_cfg.episode_length_s,
+        "step_hz": args_cli.step_hz,
+        "device": str(env.device),
+        "headless": args_cli.headless,
         "robot_base": asset_pose(env.scene, "robot"),
         "fixed_objects": {name: asset_pose(env.scene, name) for name in getattr(env_cfg, "fixed_object_names", [])},
     }
     writer = RolloutLogWriter(path, header)
+    writer.flush()
     print(f"[rollout] per-episode log: {writer.path}", flush=True)
 
     return writer
@@ -557,7 +612,6 @@ def open_rollout_log(env_cfg, task_id: str, env) -> RolloutLogWriter:
 
 def main():
     task_id = resolve_task(args_cli.task)
-    args_cli.task = task_id
     env_cfg = parse_env_cfg(task_id, device=args_cli.device, num_envs=args_cli.num_envs)
     robot_name = getattr(env_cfg, "robot_name", None)
     if robot_name != "franka_panda":
@@ -598,7 +652,6 @@ def main():
     # raises "Inplace update to inference tensor outside InferenceMode".
     with torch.inference_mode():
         obs_dict, _ = env.reset()
-        rollout_log = open_rollout_log(env_cfg, task_id, env)
     print("[rollout] env.reset() returned", flush=True)
 
     def instructions():
@@ -625,6 +678,13 @@ def main():
         device=args_cli.device,
         debug_policy_shapes=args_cli.debug_policy_shapes,
     )
+    with torch.inference_mode():
+        rollout_log = open_rollout_log(
+            env_cfg,
+            task_id,
+            env,
+            getattr(policy.policy.config, "n_action_steps", None),
+        )
 
     rate_limiter = RateLimiter(args_cli.step_hz)
     controller = Controller()

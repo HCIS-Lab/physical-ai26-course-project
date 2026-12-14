@@ -163,6 +163,29 @@ which does not fit on a 24 GB GPU (an RTX 4090 runs out of memory even with `--b
 `--policy.tune_diffusion_model=false` freezes the action head and trains only the projector
 (518 M parameters), which fits on 24 GB. Training the action head as well needs an L40S (46 GB).
 
+#### GR00T NF4 LoRA training
+
+[`scripts/train_groot_nf4.py`](../scripts/train_groot_nf4.py) reuses LeRobot's
+dataset, processors, and training loop. It loads the NVIDIA N1.5 base on CPU,
+replaces the dense and embodiment-specific projections with frozen NF4
+projections, and attaches rank-8 LoRA to projections in the action head
+outside the DiT. Pass `--lora-dit` to also train adapters in the DiT
+projections. SigLIP's attention pooling and the DiT timestep encoder
+keep dense weights because their forward methods read the weights or their
+dtype directly. Eagle casts projected image features to the text embedding
+dtype before joining them. The frozen DiT still participates in the
+computation so gradients can reach the adapters before it.
+
+Run the script in the general training environment with `bitsandbytes==0.48.2`
+available, passing the usual GR00T dataset, CUDA device, and output directory
+arguments. The script uses batch size 1 and verifies that each enabled LoRA
+group updates on the first step. The default one-step smoke test skips
+checkpoints. For longer runs, pass `--steps` and `--save_freq`. LeRobot
+saves the processors and training state, while the model artifact contains
+only the adapters in `adapter_model.safetensors` and identifies the NF4
+base in the file metadata. Rollout rebuilds the NF4 base and applies those adapters when given the
+checkpoint directory. See [GR00T NF4 LoRA rollout](rollout.md#gr00t-nf4-lora-checkpoints).
+
 ### Training SmolVLA
 
 ```bash

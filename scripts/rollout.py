@@ -335,12 +335,17 @@ class LeRobotSyncPolicy:
             f"Loading local LeRobot policy '{policy_type}' from {pretrained_name_or_path}...",
             flush=True,
         )
-        # Strip training-only fields that newer LeRobot adds but the
-        # inference-side LeRobot doesn't accept. Safe because these flags
-        # never affect inference. See _patch_lerobot_config above.
-        _patch_lerobot_config(pretrained_name_or_path)
         policy_class = get_policy_class(policy_type)
-        self.policy = policy_class.from_pretrained(pretrained_name_or_path, local_files_only=True)
+        checkpoint = _Path(pretrained_name_or_path)
+        if policy_type == "groot" and (checkpoint / "adapter_model.safetensors").is_file():
+            from train_groot_nf4 import load_nf4_policy
+
+            self.policy = load_nf4_policy(policy_class, checkpoint, device)
+        else:
+            _patch_lerobot_config(pretrained_name_or_path)
+            self.policy = policy_class.from_pretrained(
+                pretrained_name_or_path, local_files_only=True
+            )
         self.policy.to(device)
         self.policy.eval()
         if actions_per_chunk is not None:
@@ -559,7 +564,23 @@ def open_rollout_log(
     checkpoint_folder = checkpoint.resolve() if checkpoint.is_dir() else None
     eval_file = _repo_relative(inspect.getsourcefile(type(env_cfg)))
     eval_sha = file_sha256(eval_file)
-    path = os.path.join("outputs", "rollout", f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl")
+    step_label = None
+    # Standard layout: <run>/checkpoints/<step>/pretrained_model.
+    if checkpoint.name == "pretrained_model" and checkpoint.parent.parent.name == "checkpoints":
+        model_name = checkpoint.parent.parent.parent.name
+        step_name = checkpoint.parent.name
+        if step_name == "last" and checkpoint_folder is not None:
+            step_name = checkpoint_folder.parent.name
+        if step_name.isascii() and step_name.isdecimal():
+            step = int(step_name)
+            step_label = f"{step // 1000}k" if step and step % 1000 == 0 else str(step)
+    else:
+        model_name = checkpoint.name if checkpoint.name != "pretrained_model" else ""
+    model_name = model_name or args_cli.policy_type
+    horizon_label = f"h{action_horizon}" if action_horizon is not None else None
+    timestamp = time.strftime("%Y%m%d-%H%M%S")
+    filename = "_".join(part for part in (model_name, step_label, horizon_label, timestamp) if part)
+    path = os.path.join("outputs", "rollout", f"{filename}.jsonl")
     header = {
         "eval_file": eval_file,
         "eval_sha256": eval_sha,

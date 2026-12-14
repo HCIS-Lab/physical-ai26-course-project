@@ -27,8 +27,9 @@
 #     file and of the policy weights, the n_action_steps actually used, step_dt
 #     and the flags below. Added after the same checkpoint scored 0/20 on 12/09 and
 #     20/20 on 12/12 -- the 12/09 run had overridden n_action_steps to 10.
-#   * num_rerenders_on_reset = 5 -- the course's own fix from 2026-12-09 (the first
-#     camera frames after a reset still showed the previous episode). Upstream has it.
+#   * num_rerenders_on_reset = 5 -- the course's fix from 2026-12-09 (the first camera
+#     frames after a reset still showed the previous episode). Since the 2026-12-13
+#     upstream fix it is set in use_joint_position_actions(), not in this file.
 #
 # Opt-in flags (all OFF by default; none was used for the graded numbers):
 #   --save_video DIR            one MP4 per episode from the front camera (what the
@@ -136,7 +137,7 @@ parser.add_argument(
     "--seed",
     type=int,
     default=42,
-    help="Seed of the environment. Drives object-position and lighting randomization; keep fixed to replicate results.",
+    help="Seed of the global object-position, lighting, and instruction/reference sequence; keep fixed to replicate results.",
 )
 parser.add_argument(
     "--episode_length_s",
@@ -588,8 +589,9 @@ class LeRobotSyncPolicy:
 
         Each entry in ``obs_list`` carries a leading batch dim of 1 (one env),
         so tensors concatenate along dim 0 into a (num_envs, ...) batch that the
-        policy's ``select_action`` consumes in one call — keeping its internal
-        action/observation queues batch-consistent across envs.
+        policy's ``select_action`` consumes in one call. GROOT's per-env
+        language encoding can produce different token lengths, so tensor
+        dimensions after the batch dimension are padded before concatenation.
         """
         if len(obs_list) == 1:
             return obs_list[0]
@@ -598,12 +600,46 @@ class LeRobotSyncPolicy:
             values = [obs[key] for obs in obs_list]
             first = values[0]
             if isinstance(first, torch.Tensor):
+                if any(value.shape[1:] != first.shape[1:] for value in values[1:]):
+                    max_shape = tuple(max(value.shape[dim] for value in values) for dim in range(1, first.ndim))
+                    pad_value = self._tensor_batch_pad_value(key)
+                    padded = []
+                    for value in values:
+                        target = value.new_full((value.shape[0], *max_shape), pad_value)
+                        # Eagle's tokenizer is configured for left padding;
+                        # preserve that convention for token ids and masks.
+                        left_pad = "input_ids" in key or "attention_mask" in key
+                        starts = [0] * (value.ndim - 1)
+                        if left_pad:
+                            starts[-1] = max_shape[-1] - value.shape[-1]
+                        slices = (slice(None),) + tuple(
+                            slice(start, start + size) for start, size in zip(starts, value.shape[1:])
+                        )
+                        target[slices] = value
+                        padded.append(target)
+                    values = padded
                 collated[key] = torch.cat(values, dim=0)
             elif isinstance(first, list):
                 collated[key] = [item for value in values for item in value]
             else:
                 collated[key] = values
         return collated
+
+    def _tensor_batch_pad_value(self, key: str) -> float | int:
+        """Return the correct padding value for a variable-length processor tensor."""
+        if "mask" in key:
+            return 0
+        if "input_ids" in key:
+            # GROOT's processor owns the tokenizer used for Eagle inputs. Read
+            # its pad id instead of assuming that the tokenizer uses zero.
+            for step in getattr(self.preprocessor, "steps", []):
+                processor = getattr(step, "_proc", None)
+                tokenizer = getattr(processor, "tokenizer", None)
+                pad_id = getattr(tokenizer, "pad_token_id", None)
+                if pad_id is not None:
+                    return pad_id
+            return 0
+        return 0
 
     def _config_horizon_summary(self) -> str:
         names = ["chunk_size", "n_action_steps", "action_chunk_size", "action_horizon"]
@@ -814,6 +850,23 @@ def open_rollout_log(env_cfg, task_id: str, env) -> RolloutLogWriter:
     return writer
 
 
+def reset_rollout_round(env, episode_start: int):
+    """Reset a round with factors keyed by counted episode id.
+
+    IsaacLab may auto-reset an env that finishes early.  The reset events use
+    this context to restore that env's current factors during an auto-reset,
+    so policy completion time cannot consume later counted episodes.  The
+    episode ids are global, so ``num_envs`` only interleaves one fixed episode
+    sequence across environment slots.
+    """
+    env._rollout_episode_ids = [episode_start + env_id for env_id in range(env.num_envs)]
+    env._rollout_explicit_reset = True
+    try:
+        return env.reset()
+    finally:
+        env._rollout_explicit_reset = False
+
+
 def main():
     task_id = resolve_task(args_cli.task)
     args_cli.task = task_id
@@ -824,10 +877,6 @@ def main():
     # Same action space and robot settings as data collection.
     env_cfg.use_joint_position_actions()
     env_cfg.seed = args_cli.seed
-    # Upstream fix 99327bf (course announcement 2026-12-09): without this, the first
-    # two camera frames after a reset still show the previous episode, which biases
-    # the measured success rate downwards.
-    env_cfg.num_rerenders_on_reset = 5
     print(f"[rollout] seed = {env_cfg.seed}", flush=True)
     if args_cli.episode_length_s is not None:
         env_cfg.episode_length_s = args_cli.episode_length_s
@@ -866,7 +915,7 @@ def main():
     # (`self._data.root_link_pose_w[env_ids] = ...`) on an inference tensor and
     # raises "Inplace update to inference tensor outside InferenceMode".
     with torch.inference_mode():
-        obs_dict, _ = env.reset()
+        obs_dict, _ = reset_rollout_round(env, 0)
         rollout_log = open_rollout_log(env_cfg, task_id, env)
     print("[rollout] env.reset() returned", flush=True)
 
@@ -941,9 +990,9 @@ def main():
     # Parallel evaluation runs `num_envs` episodes per synchronized round. All
     # envs reset together, step in lockstep on a batched policy call, and the
     # policy is reset at each round boundary so its internal queues never mix
-    # state across episodes. IsaacLab auto-resets an env once it terminates, so
-    # we latch each env's FIRST outcome (success vs. time out) via `done_mask`
-    # and ignore any further activity until the round ends.
+    # state across episodes. IsaacLab may auto-reset an env once it terminates;
+    # reset events restore its current round factors, and we latch each env's
+    # FIRST outcome (success vs. time out) via `done_mask`.
     num_envs = env.num_envs
     success_count, episodes_done = 0, 0
     # The first round starts from the reset above, which already produced obs_dict.
@@ -969,14 +1018,21 @@ def main():
 
         if needs_reset:
             with torch.inference_mode():
-                obs_dict, _ = env.reset()
+                obs_dict, _ = reset_rollout_round(env, episodes_done)
         needs_reset = True
-        # Initial positions and lighting of this round's episodes, right after the reset randomized them.
+        # Initial positions, lighting, and instructions of this round's episodes, right after reset.
         with torch.inference_mode():
             round_factors = start_factors(env.scene, env_cfg, range(batch))
         language_instruction = instructions()
         if args_cli.ablate_images == "frozen":
             _IMAGE_ABLATION_CACHE.clear()
+        for offset, factors in enumerate(round_factors):
+            episode_index = episodes_done + offset
+            instruction = (
+                language_instruction[offset]
+                if isinstance(language_instruction, (list, tuple))
+                else language_instruction
+            )
         policy.reset()
         controller.reset()
         done_mask = torch.zeros(num_envs, dtype=torch.bool, device=env.device)
@@ -991,6 +1047,10 @@ def main():
         # Values a diag/ eval file computed inside its termination term (env._diag_info), copied
         # when the episode ends, i.e. before they are overwritten by the next episode.
         last_diag: list[dict | None] = [None] * num_envs
+        # A final partial round still has a full simulator batch, but only the
+        # first ``batch`` envs are counted.  Mark the remainder inactive so a
+        # slow/failed extra env cannot keep the round alive or affect results.
+        done_mask[batch:] = True
 
         while simulation_app.is_running():
             with torch.inference_mode():

@@ -25,9 +25,11 @@ Known, accepted issue (found by Codex): lerobot's aggregate does not recompute s
 so this does not affect training; we print them for the record only.
 
 Usage (from the repo root):
-    .venv/bin/python tools/verify_merged_dataset.py
+    .venv/bin/python tools/verify_merged_dataset.py                    # toy_merged_v2 = toy_v1 + toy_aligned_v1
+    .venv/bin/python tools/verify_merged_dataset.py MERGED SRC1 SRC2   # two sources, same order as the merge
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +48,10 @@ def load(name, **kw):
 
 
 def main() -> None:
+    global MERGED, SOURCES
+    if len(sys.argv) > 1:  # optional: MERGED SRC1 SRC2 (the boundary checks assume exactly two sources)
+        MERGED, SOURCES = sys.argv[1], sys.argv[2:]
+        assert len(SOURCES) == 2, "verify supports exactly two sources"
     m = load(MERGED)
     src = [load(n) for n in SOURCES]
     n_eps = [s.meta.total_episodes for s in src]

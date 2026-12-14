@@ -69,11 +69,14 @@ from leisaac.enhance.managers import EnhanceDatasetExportMode, StreamingRecorder
 from simulator.datagen.state_machine.cup_stacking import CupStackingStateMachine
 from simulator.datagen.state_machine.cutlery_arrangement import CutleryArrangementStateMachine
 from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksCollectionStateMachine
+from simulator.datagen.state_machine.toy_blocks_collection_wide import ToyBlocksCollectionWideStateMachine
 
 # Maps gym task id → (StateMachineClass, device_type)
 TASK_REGISTRY = {
     "HCIS-CupStacking-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
+    # G10: the wide task uses the customized collector (pre-grasp offset + random heights).
+    "HCIS-ToyBlocksCollection-SingleArm-Wide-v0": (ToyBlocksCollectionWideStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
 }
 

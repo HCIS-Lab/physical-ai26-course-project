@@ -988,6 +988,9 @@ def main():
         # inside step() and the post-step pose is already the next episode's.
         last_offset: list[dict | None] = [None] * num_envs
         last_placement: list[dict | None] = [None] * num_envs
+        # Values a diag/ eval file computed inside its termination term (env._diag_info), copied
+        # when the episode ends, i.e. before they are overwritten by the next episode.
+        last_diag: list[dict | None] = [None] * num_envs
 
         while simulation_app.is_running():
             with torch.inference_mode():
@@ -1059,6 +1062,14 @@ def main():
                 obs_dict, _, reset_terminated, reset_time_outs, _ = env.step(actions)
 
                 newly_done = (reset_terminated | reset_time_outs) & ~done_mask
+                diag_info = getattr(env, "_diag_info", None)
+                if diag_info is not None:
+                    try:  # logging must never break an evaluation
+                        for e in range(batch):
+                            if bool(newly_done[e]):
+                                last_diag[e] = {k: v[e].tolist() for k, v in diag_info.items()}
+                    except Exception as exc:
+                        print(f"[rollout] diag-info logging failed: {exc}", flush=True)
                 # A success DoneTerm reports via `terminated`; time out via `truncated`.
                 success_mask |= reset_terminated & newly_done
                 done_mask |= reset_terminated | reset_time_outs
@@ -1075,6 +1086,8 @@ def main():
                 factors["final_offset"] = last_offset[e]
             if last_placement[e] is not None:
                 factors["final_placement"] = last_placement[e]
+            if last_diag[e] is not None:
+                factors["diag"] = last_diag[e]
             rollout_log.write_episode(episodes_done + e, status, factors, instruction)
         rollout_log.flush()
 

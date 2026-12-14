@@ -22,9 +22,12 @@ each source dataset with its own root and call lerobot's merge_datasets() direct
 The old toy_merged folder is left untouched; the output goes to a NEW folder (toy_merged_v2).
 
 Usage (from the repo root):
-    .venv/bin/python tools/merge_toy_datasets.py
+    .venv/bin/python tools/merge_toy_datasets.py                       # toy_v1 + toy_aligned_v1 -> toy_merged_v2
+    .venv/bin/python tools/merge_toy_datasets.py OUT SRC1 SRC2 [...]   # any local datasets, in this order
+e.g. tools/merge_toy_datasets.py toy_mw_v1 toy_merged_v2 toy_wide_v1   (added 2026-12-13)
 """
 
+import sys
 from pathlib import Path
 
 from lerobot.datasets.dataset_tools import merge_datasets
@@ -36,6 +39,10 @@ OUT_NAME = "toy_merged_v2"
 
 
 def main() -> None:
+    global SOURCES, OUT_NAME
+    if len(sys.argv) > 1:  # optional: OUT SRC1 SRC2 ...
+        OUT_NAME, SOURCES = sys.argv[1], sys.argv[2:]
+        assert len(SOURCES) >= 2, "give an output name and at least two source datasets"
     out_dir = ROOT / OUT_NAME
     if out_dir.exists():
         # Refuse to overwrite: a half-written folder from a crashed run should be inspected by hand.

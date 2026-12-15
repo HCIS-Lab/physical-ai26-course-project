@@ -1,7 +1,7 @@
 # git: f9b2f99 (main, includes upstream 60e3e6e: damping 10, per-episode seeding, rerender)
 # checkpoint: pai26-group6/act_v2_base @ step-300000
 # settings: task=eval/toy_blocks_collection_eval.py policy_type=lerobot-act horizon=20 eval_rounds=10 seed=42 num_envs=1 headless; GPU Tesla T4 (Brev), driver 580.196.07, Linux
-# result: 2/10 (episodes 0 and 5 succeeded)
+# result: 2/10 (episodes 1 and 5 succeeded; 0-based, as in the jsonl)
 [INFO][AppLauncher]: Using device: cuda
 [INFO][AppLauncher]: Loading experience file: /home/ubuntu/physical-ai26-group6/dependencies/IsaacLab/apps/isaaclab.python.headless.rendering.kit
 [Info] [carb] Logging to file: /home/ubuntu/physical-ai26-group6/.venv-sim/lib/python3.11/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261215_064616.log

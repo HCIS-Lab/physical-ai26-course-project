@@ -418,13 +418,33 @@ _EVAL_XY_TOLERANCE = 0.02
 _EVAL_Z_RANGE = (0.08, 0.10)
 
 
-class CupStackingStrictStateMachine(CupStackingStateMachine):
-    """Group 3: same motion as ``CupStackingStateMachine``, but an attempt is saved only if it also passes the
-    evaluation's success term.
+# Phase lengths (steps at 60 Hz) and release height of the strict state machine. The base timings are too short for
+# the widened start positions: the hand closes before it is down on a far blue cup and lowers before it is over a far
+# pink cup. The base release height (0.09) is below the resting height of a hand holding the stacked cup (about 0.17),
+# so given more time the hand pushes the cup off. Same 96 starts, 16 envs, seed 7: 49/96 before, 91/96 after.
+_STRICT_EVENTS_DT = (160, 160, 20, 100, 200, 60, 80)
+_STRICT_RELEASE_Z_OFFSET = 0.17
 
-    The base check accepts the blue cup anywhere within 5 cm of the pink cup in x and y and ignores height, so
-    the dataset can contain demonstrations that end in a state the evaluation counts as a failure.
+
+class CupStackingStrictStateMachine(CupStackingStateMachine):
+    """Group 3: ``CupStackingStateMachine`` for the widened start positions.
+
+    Differences: longer approach, transfer and lowering phases, a higher release, and an attempt is saved only if it
+    also passes the evaluation's success term. The base check accepts the blue cup anywhere within 5 cm of the pink
+    cup in x and y and ignores height, so the dataset can contain demonstrations that end in a state the evaluation
+    counts as a failure.
     """
+
+    MAX_STEPS: int = sum(_STRICT_EVENTS_DT)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._events_dt = list(_STRICT_EVENTS_DT)
+
+    def _phase_lower_to_release(self, pink_cup_pos_w, num_envs, device):
+        target_pos_w = pink_cup_pos_w.clone()
+        target_pos_w[:, 2] += _STRICT_RELEASE_Z_OFFSET
+        return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_CLOSE)
 
     def success_mask(self, env) -> torch.Tensor:
         """(num_envs,) bool: which envs meet the evaluation's success term."""

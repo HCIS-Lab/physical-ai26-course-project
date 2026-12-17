@@ -159,6 +159,7 @@ parser.add_argument(
 )
 
 
+parser.add_argument("--cup-stages", action="store_true", help="Save separate pre-reset cup traces and diagnostic stage estimates.")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 
@@ -682,6 +683,15 @@ def main():
             env_cfg.terminations.time_out = None
     max_episode_count = args_cli.eval_rounds
     env_cfg.recorders = None
+    if args_cli.cup_stages:
+        from isaaclab.managers import TerminationTermCfg
+        from simulator.utils.stage_diagnostics import observe_cups, write_round
+
+        if task_id != "Public-CupStacking-Eval-v0" or max_episode_count <= 0:
+            raise ValueError("--cup-stages requires a finite public cup evaluation")
+        # A passive, always-false term sees the terminal pose before auto-reset.
+        env_cfg.terminations.cup_trace = TerminationTermCfg(func=observe_cups)
+
 
     env: ManagerBasedRLEnv = gym.make(task_id, cfg=env_cfg).unwrapped
 
@@ -704,7 +714,6 @@ def main():
     # raises "Inplace update to inference tensor outside InferenceMode".
     with torch.inference_mode():
         obs_dict, _ = reset_rollout_round(env, 0)
-        rollout_log = open_rollout_log(env_cfg, task_id, env)
     print("[rollout] env.reset() returned", flush=True)
 
     def instructions():
@@ -793,6 +802,10 @@ def main():
         # first ``batch`` envs are counted.  Mark the remainder inactive so a
         # slow/failed extra env cannot keep the round alive or affect results.
         done_mask[batch:] = True
+        if args_cli.cup_stages:
+            env._cup_trace = []
+            lengths = torch.zeros_like(done_mask, dtype=torch.long)
+            statuses = []
 
         while simulation_app.is_running():
             with torch.inference_mode():
@@ -806,6 +819,8 @@ def main():
                 actions = policy.get_action(policy_obs_dict).to(env.device)
                 obs_dict, _, reset_terminated, reset_time_outs, _ = env.step(actions)
 
+                if args_cli.cup_stages:
+                    lengths += ~done_mask
                 newly_done = (reset_terminated | reset_time_outs) & ~done_mask
                 # A success DoneTerm reports via `terminated`; time out via `truncated`.
                 success_mask |= reset_terminated & newly_done
@@ -819,7 +834,14 @@ def main():
             status = "succeeded" if success_mask[e] else "failed" if done_mask[e] else "aborted"
             instruction = language_instruction[e] if isinstance(language_instruction, list) else language_instruction
             rollout_log.write_episode(episodes_done + e, status, round_factors[e], instruction)
+            if args_cli.cup_stages:
+                statuses.append(status)
         rollout_log.flush()
+        if args_cli.cup_stages:
+            frames = (torch.stack(env._cup_trace).cpu().numpy() if env._cup_trace
+                      else np.empty((0, num_envs, 11)))
+            write_round(rollout_log.path.with_suffix(".stages"), rollout_log.path,
+                        frames, lengths.tolist(), statuses, episodes_done)
 
         round_success = int(success_mask[:batch].sum().item())
         success_count += round_success

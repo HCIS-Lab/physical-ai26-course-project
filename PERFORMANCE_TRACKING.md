@@ -1,6 +1,8 @@
 # Cup Stacking Performance Tracker
 
-**Best recorded result: 32% (16/50)** for ACT v4 at 10K steps, trained on script-v8. The run used seed 42, one environment, and a 20-second timeout. Confirm its action horizon before comparing it with other runs.
+**[V11 releases](docs/cup_artifacts.md)** — Both ACT checkpoints scored 87/100 on development seed 42 with four environments. The earlier baseline used a different evaluation setup.
+
+**Earlier baseline: 32% (16/50)** for ACT v4 at 10K steps, trained on script-v8. The run used seed 42, one environment, and a 20-second timeout. Confirm its action horizon before comparing it with other runs.
 
 ## How to read the tracker
 
@@ -52,7 +54,7 @@ E07 versus E08 tests whether training for 20K steps improves on 10K at horizon 2
 | ID | Dataset | Collectors / preparers | Episodes | Method and coverage | HF revision |
 | --- | --- | --- | ---: | --- | --- |
 | D01 | [master-v1](https://huggingface.co/datasets/DanielDo211/cup-stacking-master-v1) | TBD | 64 | Merged demonstrations with coverage gaps. Source list TBD. | TBD |
-| D02 | [script-v8](https://huggingface.co/datasets/DanielDo211/cup-stacking-script-v8) | TBD | TBD | Scripted. Reported to pass all three coverage axes. | TBD |
+| D02 | [script-v8](https://huggingface.co/datasets/DanielDo211/cup-stacking-script-v8) | TBD | 221 | Scripted. Reported to pass all three coverage axes. | TBD |
 | D03 | script-v9 (proposed) | Unassigned | — | Slower expert | — |
 | D04 | script-v10 (proposed) | Unassigned | — | Recovery expert | — |
 

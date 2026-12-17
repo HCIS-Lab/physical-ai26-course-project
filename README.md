@@ -13,6 +13,7 @@ In the Robot Learning from Evaluation Feedback course project, we train a simula
 | --- | --- |
 | [Getting started](docs/getting_started.md) | Set up the machine and learn the course framework |
 | [Workflow](WORKFLOW.md) | Collect, verify, share, train, and evaluate |
+| [Datasets and checkpoints](docs/cup_artifacts.md) | Choose a dataset, download either V11 policy and run the evaluation |
 | [Performance tracker](PERFORMANCE_TRACKING.md) | Find results, claim upcoming runs, and record contributions |
 
 ## Work as a team
@@ -64,7 +65,7 @@ Coordinate course updates through a reviewed PR after `git fetch upstream`. Avoi
 | 24 | Finish evaluating the best checkpoint |
 | 28 | Package the report and evidence |
 
-Offline augmentation (v11) is optional if time and GPU capacity allow.
+Offline augmentation remains optional. The published V11 dataset combines routine and recovery demonstrations.
 
 ## Submission
 

@@ -1,0 +1,23 @@
+[
+  {
+    "repo": "pai26-group6/toyblocks-eval-results-v2",
+    "revision": "d46a161a65fd491de7a81969fc5b01ed54582e17",
+    "path": "act_v2_aug/public_h20_damp10/20261215-014720.jsonl",
+    "bytes": 25448,
+    "sha256": "dcaa19ffb974b5aef15f07462e727548d9337f41b500ea964f786f946f6a459b"
+  },
+  {
+    "repo": "pai26-group6/toyblocks-eval-results-v2",
+    "revision": "d46a161a65fd491de7a81969fc5b01ed54582e17",
+    "path": "act_v2_base/public_h20_damp10/20261214-190148.jsonl",
+    "bytes": 25470,
+    "sha256": "7f71507fe75b1e9f1fdccfcd2e31ee1bdd6945629c8667c6077faee9f740b660"
+  },
+  {
+    "repo": "pai26-group6/toyblocks-eval-results-v2",
+    "revision": "d46a161a65fd491de7a81969fc5b01ed54582e17",
+    "path": "act_v2_gw/public_h20_damp10/20261215-001545.jsonl",
+    "bytes": 25462,
+    "sha256": "aab984d83001735afe45ed3b70da12666fecad8fab97373fb7127c31782c658f"
+  }
+]

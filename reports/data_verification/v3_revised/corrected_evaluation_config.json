@@ -1,0 +1,38 @@
+{
+  "headers": {
+    "act_v2_aug": {
+      "type": "header",
+      "version": 1,
+      "eval_file": "eval\\toy_blocks_collection_eval.py",
+      "eval_sha256": "3a28c1d381ac83b10d679ee5943126c708ce1c51d243155cc0cae0d12cc9f811",
+      "task": "Public-ToyBlocksCollection-Eval-v0",
+      "seed": 42,
+      "num_envs": 1,
+      "episode_length_s": 60
+    },
+    "act_v2_base": {
+      "type": "header",
+      "version": 1,
+      "eval_file": "eval\\toy_blocks_collection_eval.py",
+      "eval_sha256": "3a28c1d381ac83b10d679ee5943126c708ce1c51d243155cc0cae0d12cc9f811",
+      "task": "Public-ToyBlocksCollection-Eval-v0",
+      "seed": 42,
+      "num_envs": 1,
+      "episode_length_s": 60
+    },
+    "act_v2_gw": {
+      "type": "header",
+      "version": 1,
+      "eval_file": "eval\\toy_blocks_collection_eval.py",
+      "eval_sha256": "3a28c1d381ac83b10d679ee5943126c708ce1c51d243155cc0cae0d12cc9f811",
+      "task": "Public-ToyBlocksCollection-Eval-v0",
+      "seed": 42,
+      "num_envs": 1,
+      "episode_length_s": 60
+    }
+  },
+  "paired_initial_factors": true,
+  "checkpoint_revision_in_jsonl": null,
+  "horizon_and_runtime": "Uploader card only, not encoded in these JSONL headers",
+  "A_B": "No matching shifted JSONL files in current snapshot"
+}

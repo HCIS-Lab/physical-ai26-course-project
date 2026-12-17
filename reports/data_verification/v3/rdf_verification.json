@@ -1,0 +1,537 @@
+{
+  "passed": false,
+  "exit_code": 1,
+  "checks": [
+    {
+      "spec": "object_pose",
+      "num_episodes": 388,
+      "passed": false,
+      "errors": [],
+      "violations": 24,
+      "warnings": 1131,
+      "axes": [
+        {
+          "axis": "object_pose",
+          "coverage": [
+            {
+              "object_name": "blue_block",
+              "x_range": [
+                3.3,
+                3.36
+              ],
+              "y_range": [
+                0.79,
+                0.85
+              ],
+              "min_episodes_per_cell": 3,
+              "counts": [
+                [
+                  1,
+                  1,
+                  0
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  4
+                ]
+              ]
+            },
+            {
+              "object_name": "green_block",
+              "x_range": [
+                3.42,
+                3.48
+              ],
+              "y_range": [
+                0.79,
+                0.85
+              ],
+              "min_episodes_per_cell": 3,
+              "counts": [
+                [
+                  2,
+                  0,
+                  4
+                ],
+                [
+                  1,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  1,
+                  2
+                ]
+              ]
+            },
+            {
+              "object_name": "red_block",
+              "x_range": [
+                3.36,
+                3.42
+              ],
+              "y_range": [
+                0.69,
+                0.75
+              ],
+              "min_episodes_per_cell": 3,
+              "counts": [
+                [
+                  1,
+                  2,
+                  1
+                ],
+                [
+                  0,
+                  2,
+                  0
+                ],
+                [
+                  2,
+                  0,
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec": "image_augmentation",
+      "num_episodes": 388,
+      "passed": true,
+      "errors": [],
+      "violations": 0,
+      "warnings": 0,
+      "axes": [
+        {
+          "axis": "image_augmentation",
+          "coverage": [
+            {
+              "light": "rect_light",
+              "req": {
+                "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/image_augmentation/rect_light_requirement",
+                "light": "rect_light",
+                "i0": 2500.0,
+                "i1": 8000.0,
+                "t0": 3000.0,
+                "t1": 6500.0,
+                "ni": 3,
+                "nt": 3,
+                "min_episodes": 3
+              },
+              "counts": [
+                [
+                  50,
+                  36,
+                  49
+                ],
+                [
+                  33,
+                  54,
+                  47
+                ],
+                [
+                  39,
+                  38,
+                  42
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec": "object_property",
+      "num_episodes": 388,
+      "passed": true,
+      "errors": [],
+      "violations": 0,
+      "warnings": 0,
+      "axes": [
+        {
+          "axis": "object_property",
+          "coverage": [
+            {
+              "req": {
+                "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/blue_block_reference_requirement",
+                "obj": "blue_block",
+                "min_episodes": 20,
+                "references": [
+                  {
+                    "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/blue_block_by_name",
+                    "phrase": "cylinder",
+                    "kind": "name",
+                    "min_episodes": 20
+                  },
+                  {
+                    "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/blue_block_by_color",
+                    "phrase": "blue object",
+                    "kind": "color",
+                    "min_episodes": 20
+                  }
+                ]
+              },
+              "counts": {
+                "cylinder": 188,
+                "blue object": 200
+              },
+              "unrecognized": 0,
+              "color": [
+                0.2,
+                0.2,
+                2.0
+              ]
+            },
+            {
+              "req": {
+                "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/green_block_reference_requirement",
+                "obj": "green_block",
+                "min_episodes": 20,
+                "references": [
+                  {
+                    "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/green_block_by_name",
+                    "phrase": "bridge",
+                    "kind": "name",
+                    "min_episodes": 20
+                  },
+                  {
+                    "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/green_block_by_color",
+                    "phrase": "green object",
+                    "kind": "color",
+                    "min_episodes": 20
+                  }
+                ]
+              },
+              "counts": {
+                "bridge": 188,
+                "green object": 200
+              },
+              "unrecognized": 0,
+              "color": [
+                0.0,
+                1.01,
+                0.0
+              ]
+            },
+            {
+              "req": {
+                "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/red_block_reference_requirement",
+                "obj": "red_block",
+                "min_episodes": 20,
+                "references": [
+                  {
+                    "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/red_block_by_name",
+                    "phrase": "triangle",
+                    "kind": "name",
+                    "min_episodes": 20
+                  },
+                  {
+                    "iri": "http://taica.course/cp/data/toyblocks-v3-full/spec/object_property/red_block_by_color",
+                    "phrase": "red object",
+                    "kind": "color",
+                    "min_episodes": 20
+                  }
+                ]
+              },
+              "counts": {
+                "triangle": 188,
+                "red object": 200
+              },
+              "unrecognized": 0,
+              "color": [
+                2.0,
+                0.2,
+                0.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec": "object_pose_wide",
+      "num_episodes": 388,
+      "passed": false,
+      "errors": [],
+      "violations": 6,
+      "warnings": 0,
+      "axes": [
+        {
+          "axis": "object_pose",
+          "coverage": [
+            {
+              "object_name": "blue_block",
+              "x_range": [
+                3.2,
+                3.55
+              ],
+              "y_range": [
+                0.68,
+                1.0
+              ],
+              "min_episodes_per_cell": 3,
+              "counts": [
+                [
+                  9,
+                  7,
+                  9,
+                  5,
+                  9,
+                  10,
+                  8
+                ],
+                [
+                  11,
+                  11,
+                  7,
+                  2,
+                  0,
+                  9,
+                  8
+                ],
+                [
+                  8,
+                  10,
+                  7,
+                  7,
+                  5,
+                  7,
+                  10
+                ],
+                [
+                  8,
+                  9,
+                  7,
+                  7,
+                  9,
+                  8,
+                  5
+                ],
+                [
+                  9,
+                  8,
+                  5,
+                  8,
+                  7,
+                  9,
+                  3
+                ],
+                [
+                  14,
+                  8,
+                  9,
+                  6,
+                  10,
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  3,
+                  6,
+                  5,
+                  4,
+                  3,
+                  5
+                ],
+                [
+                  9,
+                  10,
+                  4,
+                  1,
+                  7,
+                  0,
+                  4
+                ]
+              ]
+            },
+            {
+              "object_name": "green_block",
+              "x_range": [
+                3.2,
+                3.55
+              ],
+              "y_range": [
+                0.68,
+                1.0
+              ],
+              "min_episodes_per_cell": 3,
+              "counts": [
+                [
+                  7,
+                  5,
+                  12,
+                  11,
+                  7,
+                  10,
+                  3
+                ],
+                [
+                  10,
+                  5,
+                  12,
+                  6,
+                  7,
+                  9,
+                  3
+                ],
+                [
+                  9,
+                  6,
+                  11,
+                  5,
+                  6,
+                  8,
+                  7
+                ],
+                [
+                  5,
+                  7,
+                  7,
+                  6,
+                  7,
+                  10,
+                  6
+                ],
+                [
+                  11,
+                  2,
+                  6,
+                  9,
+                  7,
+                  4,
+                  6
+                ],
+                [
+                  5,
+                  4,
+                  2,
+                  6,
+                  14,
+                  7,
+                  4
+                ],
+                [
+                  15,
+                  4,
+                  3,
+                  3,
+                  5,
+                  8,
+                  4
+                ],
+                [
+                  11,
+                  5,
+                  9,
+                  11,
+                  8,
+                  5,
+                  3
+                ]
+              ]
+            },
+            {
+              "object_name": "red_block",
+              "x_range": [
+                3.2,
+                3.55
+              ],
+              "y_range": [
+                0.68,
+                1.0
+              ],
+              "min_episodes_per_cell": 3,
+              "counts": [
+                [
+                  4,
+                  8,
+                  7,
+                  5,
+                  6,
+                  10,
+                  7
+                ],
+                [
+                  7,
+                  3,
+                  8,
+                  7,
+                  8,
+                  7,
+                  5
+                ],
+                [
+                  5,
+                  6,
+                  8,
+                  7,
+                  8,
+                  7,
+                  6
+                ],
+                [
+                  9,
+                  4,
+                  5,
+                  6,
+                  8,
+                  7,
+                  6
+                ],
+                [
+                  6,
+                  5,
+                  8,
+                  7,
+                  6,
+                  5,
+                  5
+                ],
+                [
+                  8,
+                  7,
+                  7,
+                  7,
+                  7,
+                  8,
+                  9
+                ],
+                [
+                  7,
+                  12,
+                  7,
+                  8,
+                  5,
+                  7,
+                  9
+                ],
+                [
+                  9,
+                  13,
+                  4,
+                  5,
+                  10,
+                  4,
+                  9
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "raw_result_sha256": "6999ca96d9e5ec0081d6f3e3ac38acfceb91f1a13be9af7b4c3acacb66f3b917",
+  "interpretation": "Coverage failures do not imply corrupt data or mesh collisions."
+}

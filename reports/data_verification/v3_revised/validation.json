@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "numeric_audits": 2,
+  "regression_tests": 37,
+  "source_script_sha256": "d65d9df3a8e16c35e6ca8df799a08ce9dba4d814d6fd5d7b1ca958d191bc3376",
+  "comparisons": "identical prior grids/thresholds; full retained cohorts; failed cohort separate",
+  "limitations": [
+    "No video or simulator validation",
+    "No executed noise source/trace",
+    "No actual revised policy split",
+    "No corrected checkpoint SHA in JSONL",
+    "A/B outcomes missing"
+  ]
+}

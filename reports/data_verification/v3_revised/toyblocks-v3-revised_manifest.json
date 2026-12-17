@@ -1,0 +1,42 @@
+{
+  "repo": "pai26-group6/toyblocks-v3-revised",
+  "revision": "a46d518e8c144c8dd7912a5637acf77073e64988",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4569,
+      "sha256": "7be0cdd2fd6a5f57a2ed16a106d91a50e46c1ea6e8aaada76c1538c504ce494a",
+      "hub_lfs_sha256": null
+    },
+    {
+      "path": "data/chunk-000/file-000.parquet",
+      "bytes": 73450735,
+      "sha256": "1708fb51d15a02f3f28155b85e72c54ea1d7ae494ca2dd613c0c511aa84ea28b",
+      "hub_lfs_sha256": "1708fb51d15a02f3f28155b85e72c54ea1d7ae494ca2dd613c0c511aa84ea28b"
+    },
+    {
+      "path": "meta/episodes/chunk-000/file-000.parquet",
+      "bytes": 935303,
+      "sha256": "4a1e344c1d094a11671c3450d5b417a276ac83f724569cc81e8f9d65d2eb4c6e",
+      "hub_lfs_sha256": "4a1e344c1d094a11671c3450d5b417a276ac83f724569cc81e8f9d65d2eb4c6e"
+    },
+    {
+      "path": "meta/info.json",
+      "bytes": 5933,
+      "sha256": "daf6f775b059df3c4c3a28053ac3696130cdead6d78434afaea4b886a5dfa5e5",
+      "hub_lfs_sha256": null
+    },
+    {
+      "path": "meta/stats.json",
+      "bytes": 23476,
+      "sha256": "fb00354469472182bdd51c8856bb9e9194dd805fb54bf312f2aeed067dce00e8",
+      "hub_lfs_sha256": null
+    },
+    {
+      "path": "meta/tasks.parquet",
+      "bytes": 2529,
+      "sha256": "bd2ace37d74308ada3403655861c458a3165969c1fcb4ff91d73a2d24f4c4d5b",
+      "hub_lfs_sha256": "bd2ace37d74308ada3403655861c458a3165969c1fcb4ff91d73a2d24f4c4d5b"
+    }
+  ]
+}

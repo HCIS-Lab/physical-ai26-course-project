@@ -1,0 +1,5 @@
+cohort,episodes,frames,public_covered,public_empty,public_insufficient_nonempty,wide_covered,wide_empty,wide_insufficient_nonempty,x_orderings,y_orderings,strict_combined_orderings,joint_unique_2cm,lighting_covered_of_9,name_form,color_form,episodes_min_pair_below_8cm,minimum_pair_xy_m,median_minimum_pair_xy_m
+v1_full,83,201275,0,25,2,18,148,2,1,2,2,82,9,43,40,0,0.08195606454406677,0.14806320273029308
+v2_full,420,1018500,5,9,13,159,0,9,6,6,36,420,9,226,194,0,0.08011762482325667,0.12706733907646317
+v3_full,388,940900,3,8,16,162,2,4,6,6,36,388,9,188,200,72,0.043238091235703616,0.1184286453710377
+v2_plus_v3_hypothetical_full,808,1959400,15,5,7,168,0,0,6,6,36,808,9,414,394,72,0.043238091235703616,0.1233554523599103

@@ -1,0 +1,96 @@
+{
+  "v3": {
+    "episodes": 388,
+    "closing_command_counts": {
+      "3": 388
+    },
+    "opening_command_counts": {
+      "3": 388
+    },
+    "closing_frame_patterns": [
+      {
+        "frames": [
+          345,
+          1155,
+          1965
+        ],
+        "episodes": 388
+      }
+    ],
+    "opening_frame_patterns": [
+      {
+        "frames": [
+          775,
+          1585,
+          2395
+        ],
+        "episodes": 388
+      }
+    ],
+    "episodes_with_more_than_three_closing_commands": 0,
+    "total_closing_commands": 1164,
+    "confirmed_perturbations": null,
+    "confirmed_failed_grasps": null,
+    "confirmed_recoveries": null,
+    "interpretation": "Stored binary command transitions only. They do not identify physical grasps, injected noise or recovery events; no extra closure does not imply no motion correction."
+  },
+  "v2_reference": {
+    "episodes": 420,
+    "closing_command_counts": {
+      "3": 420
+    },
+    "opening_command_counts": {
+      "3": 420
+    },
+    "closing_frame_patterns": [
+      {
+        "frames": [
+          345,
+          1155,
+          1965
+        ],
+        "episodes": 420
+      }
+    ],
+    "opening_frame_patterns": [
+      {
+        "frames": [
+          775,
+          1585,
+          2395
+        ],
+        "episodes": 420
+      }
+    ],
+    "episodes_with_more_than_three_closing_commands": 0,
+    "total_closing_commands": 1260,
+    "confirmed_perturbations": null,
+    "confirmed_failed_grasps": null,
+    "confirmed_recoveries": null,
+    "interpretation": "Stored binary command transitions only. They do not identify physical grasps, injected noise or recovery events; no extra closure does not imply no motion correction."
+  },
+  "recorded_fields": [
+    "action",
+    "observation.state",
+    "observation.images.wrist",
+    "observation.images.front",
+    "object_position.green_block",
+    "object_position.blue_block",
+    "object_position.red_block",
+    "lighting.rect_light",
+    "object_color.green_block",
+    "object_color.blue_block",
+    "object_color.red_block",
+    "timestamp",
+    "frame_index",
+    "episode_index",
+    "index",
+    "task_index"
+  ],
+  "object_orientation_recorded": false,
+  "executed_vs_expert_action_fields_recorded": false,
+  "perturbation_event_fields_recorded": false,
+  "box_pose_recorded": false,
+  "recovery_count_verified": false,
+  "limitations": "Only one action field, joint state and object XYZ are available. Expert/noisy command identity, injected vectors, failed-grasp labels and corrective-event boundaries cannot be established. Ordinary variation is not confirmed recovery."
+}

@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "spec": "object_pose",
+      "passed": false,
+      "violations": 24,
+      "warnings": 951,
+      "errors": []
+    },
+    {
+      "spec": "image_augmentation",
+      "passed": true,
+      "violations": 0,
+      "warnings": 0,
+      "errors": []
+    },
+    {
+      "spec": "object_property",
+      "passed": true,
+      "violations": 0,
+      "warnings": 0,
+      "errors": []
+    },
+    {
+      "spec": "object_pose_wide",
+      "passed": false,
+      "violations": 16,
+      "warnings": 0,
+      "errors": []
+    }
+  ]
+}

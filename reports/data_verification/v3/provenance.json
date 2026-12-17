@@ -1,0 +1,93 @@
+{
+  "group_repository": "chloedeuxpancera/physical-ai26-group6",
+  "group_reference": "b66a228bf754853eea2f0069512da8ceb221c4c7",
+  "upstream_repository": "HCIS-Lab/physical-ai26-course-project",
+  "course_bugfix_announcement_date_as_reported": "2026-12-14",
+  "upstream_merge_commit": "60e3e6ec4c347115e1da25fcbc75410c79f1bafd",
+  "fixes": [
+    {
+      "sha": "46249f86a7dcd4fbd14cfc3c06e96165ac04a68e",
+      "committed_utc": "2026-12-13T04:35:44Z",
+      "description": "fix: rollout seeding, partial-batch handling, GR00T variable-length instruction tensor padding, CutleryArrangement randomization align",
+      "paths": [
+        "docs/getting_started.md",
+        "docs/image_augmentation.md",
+        "docs/rollout.md",
+        "eval/cutlery_arrangement_eval.py",
+        "packages/simulator/src/simulator/tasks/cutlery_arrangement/cutlery_arrangement_env_cfg.py",
+        "packages/simulator/src/simulator/utils/domain_randomization.py",
+        "scripts/rollout.py",
+        "tests/test_rollout_comparison.py"
+      ]
+    },
+    {
+      "sha": "969c40fa7630cb2def5797f6b9130260cdf28bb7",
+      "committed_utc": "2026-12-13T09:42:30Z",
+      "description": "fix: align joint damping between data collection and rollout\n\nThe state machines wrote damping 10 to the robot on every get_action(),\nwhile rollout never ran them and kept the asset default (arm 4, gripper\n100), so policies were trained and evaluated under different dynamics.\n\nSet the damping in the actuator configs inside use_joint_position_actions()\n(FRANKA_JOINT_DAMPING = 10 on every arm and gripper joint, matching the\nexisting demonstrations), so state-machine generation, teleop and rollout\nall use it from the first step. Remove the runtime writes.\n\nAdd a static regression test and a simulator check\n(tests/sim/check_control_alignment.py) that verifies the PhysX damping of\nall 9 joints after reset and auto-reset and that FRANKA_PANDA_CFG is not\nmodified.",
+      "paths": [
+        "docs/adding_new_task.md",
+        "docs/data_collection.md",
+        "packages/simulator/src/simulator/datagen/state_machine/cup_stacking.py",
+        "packages/simulator/src/simulator/datagen/state_machine/cutlery_arrangement.py",
+        "packages/simulator/src/simulator/datagen/state_machine/toy_blocks_collection.py",
+        "packages/simulator/src/simulator/tasks/template/single_arm_franka_cfg.py",
+        "packages/simulator/src/simulator/utils/control.py",
+        "tests/sim/check_control_alignment.py",
+        "tests/test_control_alignment.py"
+      ]
+    },
+    {
+      "sha": "1b759ee98c1537856b651fef6a60b7358e144b46",
+      "committed_utc": "2026-12-13T09:42:42Z",
+      "description": "fix: re-render after reset in teleop and data collection, not only rollout\n\nnum_rerenders_on_reset = 5 was set only in scripts/rollout.py, so frames\nrecorded by teleop and the state-machine generator could still show the\nprevious episode's lighting and object poses right after a reset, while\nrollout saw fresh frames.\n\nSet it in use_joint_position_actions(), which every script calls, and drop\nthe rollout-only assignment.",
+      "paths": [
+        "docs/data_collection.md",
+        "packages/simulator/src/simulator/tasks/template/single_arm_franka_cfg.py",
+        "scripts/rollout.py",
+        "tests/sim/check_control_alignment.py",
+        "tests/test_control_alignment.py"
+      ]
+    }
+  ],
+  "group_contains_fix_merge": true,
+  "executed_v3_collector_commit": null,
+  "actual_dart_collector_source_available": false,
+  "actual_v3_collection_logs_available": false,
+  "interpretation": "Current group main incorporates the course fixes, but uploaded V3 metadata contains no executed commit/gain/reset trace. Checked-in task still has 8cm root separation and no DART implementation; it is a reference, not executed V3 configuration.",
+  "dataset_card_sha256": "0edc8c48b5db54e93d27bc6c9502eec8d5a29835886a64f12618c8cc36e3db5b",
+  "declared_not_execution_verified": {
+    "footprint_clearance_m": 0.01,
+    "yaw_offset_degrees": [
+      -45,
+      45
+    ],
+    "noise": "DART, covariance from ACT V2 held-out stage s23",
+    "ar1_rho": 0.975,
+    "joint_noise_std_rad": [
+      0.0045,
+      0.0084,
+      0.0049,
+      0.0108,
+      0.0057,
+      0.0139,
+      0.025
+    ],
+    "gripper_noised": false,
+    "stored_action": "Claimed clean expert action; executed action is not separately recorded",
+    "attempts": 575,
+    "successful_saved_episodes": 388,
+    "reported_known_issue": "Merged episode 39: box reportedly pushed about 5cm; box trajectory and videos were not available to this audit."
+  },
+  "dataset_role": {
+    "standalone_upload_episodes": 388,
+    "metadata_schema_compatible_with_v2": true,
+    "training_combination_intent": "Card says V2/V3 can be trained together; no published V3 or mixed-model config determines an actual recipe.",
+    "cross_v2_v3_shared_joint_xy_signatures_rounded_1um": 0,
+    "actual_policy_training_ids": null,
+    "actual_policy_validation_ids": null,
+    "storage_splits": {
+      "train": "0:388"
+    },
+    "card_holdout_example": "369-387 (s23), example only; not an actual split"
+  }
+}

@@ -193,3 +193,44 @@ def test_light_band_keyed_by_episode(modules, monkeypatch):
     assert [c[0] for c in first] == [0, 1, 2, 3]  # one band per env, not one per call
     assert first == bands(3)
     assert all(c[1] in common.HELDOUT_INTENSITY_BANDS for c in first)
+
+
+def test_seeded_layout_keeps_layout_c_out(modules):
+    wide, _, _ = modules
+    env = _Env(num_envs=64)
+    xy = _round(wide, env, 0)
+    excl = torch.tensor([wide.LAYOUT_C[b] for b in wide.BLOCKS])
+    inside = ((xy - excl).abs() <= wide.LAYOUT_C_EXCLUDE_HALF).all(dim=-1)
+    assert not inside.any()
+
+
+def test_next_round_redraws_and_auto_reset_uses_current_round(modules):
+    wide, _, _ = modules
+    env = _Env()
+    first = _round(wide, env, 0)
+    second = _round(wide, env, 2)
+    assert not torch.equal(first, second)
+    wide.reset_blocks_wide(env, torch.tensor([0]))  # auto-reset during round 2
+    assert torch.equal(env.layout()[0], second[0])
+
+
+def test_light_auto_reset_consumes_no_private_rng_and_bands_are_balanced(modules, monkeypatch):
+    _, common, dr = modules
+    seen = []
+    monkeypatch.setattr(dr.randomize_light, "__call__",
+                        lambda self, env, env_ids, band, *a, **k: seen.append(tuple(band)))
+    cfg = types.SimpleNamespace(params={"asset_cfg": _SceneEntityCfg("rect_light")})
+    env = _Env(num_envs=1)
+    term = common.randomize_light_two_bands(cfg, env)
+    state = term._rng.getstate()
+    env._rollout_episode_ids = [0]
+    term(env, torch.tensor([0]), common.HELDOUT_INTENSITY_BANDS, 0.0, [], None,
+         _SceneEntityCfg("rect_light"))  # auto-reset (not explicit)
+    assert term._rng.getstate() == state
+    seen.clear()
+    for ep in range(400):
+        env._rollout_episode_ids = [ep]
+        term(env, torch.tensor([0]), common.HELDOUT_INTENSITY_BANDS, 0.0, [], None,
+             _SceneEntityCfg("rect_light"))
+    low = sum(b == common.HELDOUT_INTENSITY_BANDS[0] for b in seen)
+    assert 150 < low < 250  # about half dark, half bright

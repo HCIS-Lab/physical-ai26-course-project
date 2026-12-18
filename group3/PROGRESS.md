@@ -2,14 +2,14 @@
 
 全組共用。每做完一件事就加一行，記得附上連結、程式版本和用掉的點數。操作步驟看 [WORKFLOW.md](WORKFLOW.md)。
 
-標示「待補」的欄位請負責的人填上。整理日期：2026-12-16。
+標示「待補」的欄位請負責的人填上。整理日期：2026-12-19。
 
 ## 目前狀態
 
 | 輪次 | 錄資料 | 驗證 | 訓練 | 評估 | 比較 |
 |---|---|---|---|---|---|
 | 第 1 輪（預設設定） | 完成，112 筆 | 完成，未達標（7/27 格） | 完成，40k 步 | 完成，最高 8%，**需用新版程式重跑** | 完成，重跑評估後要更新 |
-| 第 2 輪（Wide + 嚴格存檔 + 動作修正） | 進行中，A 批完成 195 筆，B 批未開始（目標合計約 390 筆） | A 批達標（27/27 格），合併後再驗證一次 | 等兩批合併 | — | — |
+| 第 2 輪（Wide + 嚴格存檔 + 動作修正） | 完成，A+B 批合併共 402 筆 | 完成，達標（27/27 格） | 完成，100k 步（Diffusion Policy） | 完成（`num_envs=1`），最高 **70.0%（35/50，`080000`）** | 完成（`080000` 50/50 覆蓋內，35/50 成功） |
 
 ## 工作紀錄
 
@@ -24,6 +24,8 @@
 | 12/16 | 陳世諺 | 第 1 輪驗證整理與比較分析 | [分析報告](https://huggingface.co/datasets/stevenchen0405/cup-stacking-c6-iter1) | 待補 | 0（本機執行） |
 | 12/16 | Raymond | 修正嚴格版狀態機的動作時間和放下高度 | 同一批 96 個起始位置，成功 49 → 91 | `a68e8fb` | 與下一行合計約 3.3（依時間估算，待確認） |
 | 12/16 | Raymond | 第 2 輪 A 批錄資料、合併、驗證、上傳 | 225 次存下 195 筆：[cup_stacking_iter2a](https://huggingface.co/datasets/Raymond0330/cup_stacking_iter2a/tree/e94c68b6646e26c0692e094e789a263d1bcb1e87) | `a68e8fb` | 見上一行 |
+| 12/17–12/18 | 劉哲立 | 第 2 輪合併資料集（402 筆）驗證與訓練（Diffusion Policy，100k 步，batch 32，seed 42） | [verify 27/27 達標](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/logs/verify_iter2.log)、[5 個 checkpoint 與報告](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/tree/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8)、[W&B（`6y87r9bc`，11h 23m 39s，loss 0.001）](https://wandb.ai/pai-group3/physical-ai26-course-project-group3/runs/6y87r9bc) | `c8dd99a` | 0 |
+| 12/18–12/19 | 劉哲立 | 第 2 輪評估（5 個 checkpoint 各 50 回合，seed 42；發現 `num_envs=4` 集中 `env_0` 偏差後改以 `num_envs=1` 完整重跑）與最佳組 `store.py compare` | 最高 **70.0%（35/50，`080000`）**，覆蓋內 50/50；[完整報告與紀錄](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/README.md) | `c8dd99a` | 0 |
 
 Chin 的詳細紀錄目前在 [`chin-experiments` 分支](https://github.com/Ksara9889/physical-ai26-course-project-group3/tree/chin-experiments/group3/chin)，還沒合併進 `main`。
 
@@ -120,9 +122,42 @@ Chin 的詳細紀錄目前在 [`chin-experiments` 分支](https://github.com/Ksa
 | 要跟 A 批一樣 | `main` 包含 `a68e8fb`、任務 `HCIS-CupStacking-SingleArm-Wide-v0`、其他設定不改 |
 | 要跟 A 批不同 | `--seed` 201、202、203，各 `--num_demos 75`；資料集名稱 `cup_stacking_iter2b_p1`、`_p2`、`_p3` |
 
+## 第 2 輪合併訓練與評估結果（完整版 402 筆）
+
+- **資料集**：[Raymond0330/cup_stacking_iter2](https://huggingface.co/datasets/Raymond0330/cup_stacking_iter2/tree/807daaba2547110d732870ba279e9cc955392179)（402 筆 / 311,550 格）
+- **模型與報告倉庫（Public）**：[ksaraaaaa/cup-stacking-dp-iter2](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/tree/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8)（Commit `8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8`，含 5 組 `pretrained_model/`、`logs/`、`outputs/rollout/`、`stores/cup_stacking_iter2/` 與完整 [README.md](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/README.md)）
+- **W&B 訓練紀錄**：[`pai-group3/physical-ai26-course-project-group3/runs/6y87r9bc`](https://wandb.ai/pai-group3/physical-ai26-course-project-group3/runs/6y87r9bc)
+
+### 驗證與訓練摘要
+
+| 項目 | 結果 |
+|---|---|
+| `store.py verify` | `blue_cup` 9/9、`pink_cup` 9/9、`rect_light` 9/9 → **27/27（100% spec met）** |
+| 訓練設定 | `diffusion`、`batch_size=32`、`steps=100000`、`save_freq=20000`、`seed=42`、`use_amp=false` |
+| 總訓練時間 | **11h 23m 39s** |
+| Loss 趨勢 | step 200 `0.638` → 1k `0.035` → 10k `0.010` → 20k `0.006` → 40k `0.004` → 60k `0.002` → 80k `0.001` → 100k `0.001`（epoch 10.27） |
+
+### Rollout 成功率（50 回合，seed 42）
+
+初版使用 `--num_envs=4` 評估時，發現成功案例高度集中在 `env_0`（`episode % 4 == 0`），其餘 `env_1–env_3` 異常偏低（例如 `040000` 的 `env_0` 為 10/13、`env_1–3` 合計僅 1/37），因此改以 `--num_envs=1` 完整重跑 5 組作為正式基準：
+
+| Checkpoint | `num_envs=1`（正式基準） | `num_envs=4`（舊對照） | `num_envs=1` 紀錄檔 |
+|---|---|---|---|
+| `020000` | 0/50（0.0%） | 2/50（4.0%） | [20261218-232920.jsonl](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/outputs/rollout/20261218-232920.jsonl) |
+| `040000` | 24/50（48.0%） | 11/50（22.0%） | [20261218-194926.jsonl](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/outputs/rollout/20261218-194926.jsonl) |
+| `060000` | 25/50（50.0%） | 6/50（12.0%） | [20261219-005822.jsonl](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/outputs/rollout/20261219-005822.jsonl) |
+| **`080000`** | **35/50（70.0%）** | 11/50（22.0%） | [20261218-210227.jsonl](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/outputs/rollout/20261218-210227.jsonl) |
+| `100000` | 29/50（58.0%） | 9/50（18.0%） | [20261218-220722.jsonl](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/outputs/rollout/20261218-220722.jsonl) |
+
+### 最佳組（`080000`，`num_envs=1`）`store.py compare` 結果
+
+- 覆蓋內（In-Distribution，同時滿足 `object_pose` 與 `image_augmentation`）：**50/50（100%）**，成功 **35/50（70.0%）**
+- 覆蓋外（Outside）：**0/0**
+- 結論：`RESULT: the dataset covers every rollout run on every axis`（[compare log](https://huggingface.co/ksaraaaaa/cup-stacking-dp-iter2/blob/8867d5a6dd51dbc4a2eeea5e8ce4c393424216c8/logs/compare_dp_iter2_best_env1.log)）
+
 ## 待處理
 
-1. **用最新的 `main` 重跑第 1 輪評估**。四組都用 seed 42，起始條件卻從第一次成功之後開始不同，符合修正前程式的行為。舊版評估時的手臂阻尼是 4、夾爪是 100，錄資料時都是 10，所以目前的成功率可能不準。資料和模型不用重做。
-2. **錄第 2 輪 B 批**（劉芝綾，目標約 190 筆）。完成後與 A 批合併成 `cup_stacking_iter2`，驗證後再整批訓練。
+1. **用最新的 `main`（並使用 `--num_envs=1`）重跑第 1 輪評估**。四組都用 seed 42，起始條件卻從第一次成功之後開始不同，符合修正前程式的行為。舊版評估時的手臂阻尼是 4、夾爪是 100，錄資料時都是 10，所以目前的成功率可能不準。資料和模型不用重做。
+2. **補齊第 2 輪 B 批錄製細節紀錄**（B 批已合併進 `Raymond0330/cup_stacking_iter2` 並完成訓練與評估，相關錄製點數與基本資訊待負責組員補上）。
 3. **補上完整的評估 log**。報告提到的 `C4_local_artifacts/` 和 `robot-inference-src/` 還在組員電腦裡。
 4. **補上訓練的點數**，並確認 GlowsAI 目前餘額。

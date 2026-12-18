@@ -340,7 +340,8 @@ hf upload ${HF_USER}/<資料集或模型> <本機路徑> --repo-type dataset   #
 | prompt 出現 `(env_isaaclab)(general)` 兩個環境 | `conda deactivate` |
 | 收資料時出現 `FileExistsError` | 資料集名稱重複；換名字或加 `--resume` |
 | `datasets/` 出現 `PermissionError` | `make fix-perms` |
-| 訓練 OOM | `--batch_size=16` 或 `8` |
+| 訓練 OOM | 先加 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`；仍不夠再改 `--batch_size=16` 或 `8` |
 | rollout 一直跑不停 | 忘了加 `--eval_rounds=50` |
+| rollout 用 `--num_envs=4` 時成功率偏低且集中在 `env_0` | 正式評估一律改用 `--num_envs=1` |
 | 大部分收集嘗試都失敗 | 拿掉 `--headless` 和 `--record`，開 VNC 看狀態機卡在哪 |
 | 奇怪的上傳 / 下載錯誤 | 確認 `hf auth whoami` 和 `wandb login` 都登入了 |

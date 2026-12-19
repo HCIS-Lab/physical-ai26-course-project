@@ -1,0 +1,63 @@
+{
+  "compute": {
+    "python": "3.11.18",
+    "packages": {
+      "numpy": "2.4.6",
+      "pyarrow": "26.0.1",
+      "rdflib": "7.6.0",
+      "pyshacl": "0.40.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    },
+    "device": "CPU",
+    "environment_modified": false
+  },
+  "figures": {
+    "python": "3.12.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "pyarrow": "14.0.2",
+      "matplotlib": "3.8.4",
+      "pytest": "7.4.4"
+    },
+    "device": "CPU",
+    "environment_modified": false
+  },
+  "rdf": {
+    "python": "3.11.18",
+    "packages": {
+      "numpy": "2.4.6",
+      "pyarrow": "26.0.1",
+      "rdflib": "7.6.0",
+      "pyshacl": "0.40.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    },
+    "device": "CPU",
+    "environment_modified": false
+  },
+  "validate": {
+    "python": "3.12.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "pyarrow": "14.0.2",
+      "matplotlib": "3.8.4",
+      "pytest": "7.4.4"
+    },
+    "device": "CPU",
+    "environment_modified": false
+  },
+  "tests": {
+    "python": "3.11.18",
+    "packages": {
+      "numpy": "2.4.6",
+      "pyarrow": "26.0.1",
+      "rdflib": "7.6.0",
+      "pyshacl": "0.40.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    },
+    "device": "CPU",
+    "environment_modified": false
+  }
+}

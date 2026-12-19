@@ -1,0 +1,11 @@
+{
+  "retained": 326,
+  "failed": 249,
+  "attempts_reconciled": 575,
+  "retention_rate": 0.5669565217391305,
+  "close_retained": 54,
+  "close_failed": 43,
+  "retention_close": 0.5567010309278351,
+  "retention_other": 0.5690376569037657,
+  "interpretation": "Card outcome labels and common recording attribution; descriptive selection association, not causal effect. No per-attempt identity/log independently verifies the 575-attempt pairing."
+}

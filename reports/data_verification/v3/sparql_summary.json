@@ -1,0 +1,17 @@
+{
+  "episodes": {
+    "rows": 1164,
+    "source_query_sha256": "2fc598897b9a05889b6591c6d9ffca258418d35bd3c690c5b5124063db9d8c89",
+    "result_sha256": "898f8e4f07277e2ccd85a2e04080c668115054d7e3e3e5b9222e1481a6be14a3",
+    "distinct_episodes": 388
+  },
+  "uncovered_cells": {
+    "rows": 30,
+    "source_query_sha256": "f848ba3ef6f043326d270f9545a721bfe70dc4b3bb4c3d1fe28beaf837971b4b",
+    "result_sha256": "af60ee16e7487fe62c4f5dca2fa869aca5fab0b4ee9f4571a4fd4c7321e1a0c3",
+    "deficient_cells_by_spec": {
+      "object_pose": 24,
+      "object_pose_wide": 6
+    }
+  }
+}

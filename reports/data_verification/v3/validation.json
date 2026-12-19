@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "preserved_preexisting_files": 167,
+  "preservation_snapshot_sha256": "7309be80c28ff0e62ce5747e52d14348e0a8efb5434832cfcf857362465c1589",
+  "checks": [
+    "Pinned V3 input SHA-256/LFS hashes match",
+    "All-frame numeric integrity complete with no errors",
+    "Official RDF/OWL/SHACL verifier and independent position/lighting grids agree",
+    "SPARQL recovers 388 episodes /1164 initial positions and the same deficient-cell counts",
+    "Comparison table, separation counts, unknown policy split and unavailable recovery/rotation evidence agree",
+    "Four PNGs and four-page vector PDF parse",
+    "Every pre-existing protected file, including unfinished V2 evaluation work, is byte-identical"
+  ],
+  "limitations": "No simulator/video/mesh replay, executed collector trace, actual policy split, executed-noisy action or recovery labels available."
+}

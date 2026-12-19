@@ -1,0 +1,20 @@
+V3 CPU regression verification
+Execution: existing .venv-verification, Python 3.11.18; no package/environment changes.
+Startup used -S with existing site-packages and local data-verification source on sys.path.
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1; PYTHONDONTWRITEBYTECODE=1; MPLBACKEND=Agg.
+Selection: pytest -q tests/test_v3_verification.py tests/test_v2_verification.py tests/test_verification_workflow.py tests/test_object_position_coverage.py tests/test_image_augmentation_and_object_property.py tests/test_rollout_comparison.py tests/test_figures.py tests/test_render.py
+
+175 passed in 372.29s (0:06:12)
+Includes 14 new V3 tests for root-distance thresholds, per-pair/per-episode counts, XY vs XYZ, command evidence, unknown recovery counts, coverage changes and tied orders.
+Existing integrity, official coverage/reference, CLI/SPARQL, aborted-rollout and figure/rendering regressions included.
+No datasets re-collected, policies trained, GPU jobs or rollout experiments launched.
+
+SHA-256 of selected test sources:
+8c003d12a7aa3db5bb969a0a76fba14d86852da7394d0934428f9cb8a4bc4148  tests/test_v3_verification.py
+16ef1c1d30ff416fb05287f7be77bfa4dc12beb9025e40acf816b6c1c57d5436  tests/test_v2_verification.py
+d8a8760b87e320f62619910cd590c5c4067a7382fda10700bc0c7bc53df58324  tests/test_verification_workflow.py
+9f78d7e8fdf6da6e6e48f4563fc5d6e8bd080f324d0cb2ae069a32ad29f4899b  tests/test_object_position_coverage.py
+1453524d755ea121c97d209c15b9c932f8315fa83447b52237525680ea2dbb4d  tests/test_image_augmentation_and_object_property.py
+67b8f96557b2c2b5e3f232f5588e29ca3bc0d8365e972230951d9dd6e0e497c5  tests/test_rollout_comparison.py
+5de7768d4347ff52cd2c467eec05d8f616b0134e395418f6581c68cd696d6f0c  tests/test_figures.py
+8a1cf490de6a32713bc02e092b495fcb0733944c7c5c5b46b636bba63c2bfa62  tests/test_render.py

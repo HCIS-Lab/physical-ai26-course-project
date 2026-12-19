@@ -11,6 +11,7 @@
 #SBATCH --export=NONE
 #
 # usage: sbatch slurm/train.sbatch <policy_type> <dataset_name> <job_name> [extra lerobot-train args]
+# <policy_type> can also be a pretrained_model folder to fine-tune from it.
 # Resubmitting with the same job_name resumes from the last checkpoint (e.g. after the time limit).
 # Dataset must be downloaded on the login node first; afterwards: wandb sync outputs/train/<job>/wandb/offline-run-*
 
@@ -37,6 +38,8 @@ DATA=datasets/$HF_USER/$DATASET
 CFG=$OUT/checkpoints/last/pretrained_model/train_config.json
 WORKERS=$(( ${SLURM_CPUS_PER_TASK:-8} - 2 ))
 TRAIN=lerobot-train
+POLICY_ARG="--policy.type=$POLICY"
+[ -d "$POLICY" ] && POLICY_ARG="--policy.path=$POLICY"
 # custom policies live in scripts/training and need a wrapper that registers them
 case $POLICY in act_aux|act_gw) TRAIN="python -u scripts/training/train_custom.py" ;; esac
 
@@ -64,7 +67,7 @@ else
         --dataset.repo_id="$HF_USER/$DATASET" \
         --dataset.root="$DATA" \
         --dataset.video_backend=torchcodec \
-        --policy.type="$POLICY" \
+        "$POLICY_ARG" \
         --policy.device=cuda \
         --policy.push_to_hub=false \
         --output_dir="$OUT" \

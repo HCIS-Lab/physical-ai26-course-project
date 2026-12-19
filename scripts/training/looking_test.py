@@ -70,6 +70,8 @@ def main():
     ap.add_argument("--episodes", default="74-82")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", type=Path, default=Path("outputs/looking_test.csv"))
+    ap.add_argument("--dataset", default=None,
+                    help="test on another local dataset (folder name under datasets/<user>); default: training dataset")
     args = ap.parse_args()
 
     episodes = parse_episodes(args.episodes)
@@ -77,7 +79,11 @@ def main():
     for run in args.runs:
         ckpt = (Path("outputs/train") / run / "checkpoints" / args.step).resolve() / "pretrained_model"
         train_cfg = json.loads((ckpt / "train_config.json").read_text())
-        ds = LeRobotDataset(train_cfg["dataset"]["repo_id"], root=train_cfg["dataset"]["root"],
+        repo_id, root = train_cfg["dataset"]["repo_id"], train_cfg["dataset"]["root"]
+        if args.dataset:
+            user = repo_id.split("/")[0]
+            repo_id, root = f"{user}/{args.dataset}", f"datasets/{user}/{args.dataset}"
+        ds = LeRobotDataset(repo_id, root=root,
                             episodes=episodes, video_backend="pyav")
         data = {}
         for ep in episodes:

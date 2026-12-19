@@ -159,6 +159,9 @@ def main():
     ap.add_argument("--plot-episode", type=int, default=None, help="default: first held-out episode")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--dataset", default=None,
+                    help="evaluate on another local dataset (folder name under datasets/<user>); default: training dataset")
+    ap.add_argument("--tag", default="", help="suffix for the output folder, e.g. v2")
     args = ap.parse_args()
 
     ckpts = sorted(d for d in (args.run / "checkpoints").iterdir() if d.name.isdigit())
@@ -169,13 +172,15 @@ def main():
     plot_ep = args.plot_episode if args.plot_episode is not None else episodes[0]
 
     train_cfg = json.loads((ckpts[0] / "pretrained_model" / "train_config.json").read_text())
-    ds = LeRobotDataset(
-        train_cfg["dataset"]["repo_id"], root=train_cfg["dataset"]["root"], episodes=episodes, video_backend="pyav"
-    )
-    if set(episodes) & set(train_cfg["dataset"].get("episodes") or []):
+    repo_id, root = train_cfg["dataset"]["repo_id"], train_cfg["dataset"]["root"]
+    if args.dataset:
+        user = repo_id.split("/")[0]
+        repo_id, root = f"{user}/{args.dataset}", f"datasets/{user}/{args.dataset}"
+    ds = LeRobotDataset(repo_id, root=root, episodes=episodes, video_backend="pyav")
+    if root == train_cfg["dataset"]["root"] and set(episodes) & set(train_cfg["dataset"].get("episodes") or []):
         print("WARNING: some evaluation episodes were used for training")
 
-    out = Path(f"{args.run}.meta") / "offline_eval"
+    out = Path(f"{args.run}.meta") / ("offline_eval" + (f"_{args.tag}" if args.tag else ""))
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     preds = {d.name: {} for d in ckpts}

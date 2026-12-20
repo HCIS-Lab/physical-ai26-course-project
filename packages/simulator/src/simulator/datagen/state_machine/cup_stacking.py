@@ -59,7 +59,7 @@ _MAX_EXTRA_PHASE_STEPS = 180
 # cup is lifted, so a grasp that is off-centre is compensated in x and y as well.
 _STACK_HEIGHT = 0.092
 _RELEASE_CLEARANCE = 0.01
-_OPEN_HOLD_STEPS = 15  # phase 6 opens the gripper in place for this many steps before moving up
+_OPEN_HOLD_STEPS = 25  # phase 6 opens the gripper in place for this many steps before moving up
 
 # Same check as the graded success term (cup_stacking_env_cfg.py / eval/cup_stacking_eval.py): blue cup within
 # 2 cm of the pink cup in x and y, and its root 8-10 cm above the pink cup's root. The original +-5 cm without a
@@ -299,10 +299,11 @@ class CupStackingStateMachine(StateMachineBase):
         return self._release_target_w(pink_cup_pos_w), _constant_gripper(num_envs, device, _GRIPPER_CLOSE)
 
     def _phase_lift_away(self, pink_cup_pos_w, num_envs, device):
-        if self._step_count < _OPEN_HOLD_STEPS:  # open in place first, so the cup is not dragged upward
-            return self._release_target_w(pink_cup_pos_w), _constant_gripper(num_envs, device, _GRIPPER_OPEN)
-        target_pos_w = pink_cup_pos_w.clone()
-        target_pos_w[:, 2] += _LIFT_Z_OFFSET
+        # Open in place first, then go straight up from the release point: moving sideways towards the pink
+        # cup's centre while rising dragged the released cup off with the fingers.
+        target_pos_w = self._release_target_w(pink_cup_pos_w)
+        if self._step_count >= _OPEN_HOLD_STEPS:
+            target_pos_w[:, 2] = pink_cup_pos_w[:, 2] + _LIFT_Z_OFFSET
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_OPEN)
 
     def advance(self) -> None:

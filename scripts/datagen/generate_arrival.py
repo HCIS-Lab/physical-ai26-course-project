@@ -46,6 +46,13 @@ parser.add_argument(
     default=0,
     help="Number of episodes to run (successful or not).",
 )
+parser.add_argument("--blue_cell", type=str, default=None, help="Blue cup start cell, e.g. middle-left (row: back/middle/front, col: left/mid/right). Default: full range.")
+parser.add_argument("--pink_cell", type=str, default=None, help="Pink cup start cell, same format. Default: full range.")
+parser.add_argument("--intensity_range", type=float, nargs=2, default=None, help="Light intensity range for collection, e.g. 1500 2500.")
+parser.add_argument("--blue_x_range", type=float, nargs=2, default=None, help="Blue cup start x range in world coords, e.g. 8.80 8.815.")
+parser.add_argument("--blue_y_range", type=float, nargs=2, default=None, help="Blue cup start y range in world coords, e.g. 6.56 6.58.")
+parser.add_argument("--trace_dir", type=str, default=None, help="Write a per-step jsonl trace for every episode into this folder.")
+parser.add_argument("--temp_range", type=float, nargs=2, default=None, help="Light color temperature range in K, e.g. 2500 3000.")
 parser.add_argument("--quality", action="store_true", help="Whether to enable quality render mode.")
 parser.add_argument("--use_lerobot_recorder", action="store_true", help="Whether to use lerobot recorder.")
 parser.add_argument("--lerobot_dataset_repo_id", type=str, default=None, help="Lerobot Dataset repository ID.")
@@ -68,14 +75,140 @@ from leisaac.enhance.managers import EnhanceDatasetExportMode, StreamingRecorder
 
 from simulator.datagen.state_machine.cup_stacking import CupStackingStateMachine
 
-# Fix for the back-left corner: the arm was still catching up when the gripper closed, so the
-# fingers landed on the cup rim. Give "move above the blue cup" and "approach" more time
-# (160->240 and 80->140 steps) so the hand settles before the grasp. Later phases unchanged.
-_orig_sm_init = CupStackingStateMachine.__init__
-def _slower_init(self):
-    _orig_sm_init(self)
-    self._events_dt = [240, 140, 30, 100, 120, 40, 80]
-CupStackingStateMachine.__init__ = _slower_init
+# Arrival-based phase transitions (set 1 pace, no fixed-timer waiting).
+# Phases with an entry in _ARRIVE end when the hand reaches the phase target instead of on a timer:
+#   (min_steps, cap_steps, pos_tol_m, speed_tol_m_per_s or None, extra check)
+# Phase 0 keeps the stock 160-frame interpolation (min_steps=160) and then needs the hand within 1.5 cm of the hover point.
+# Phase 1 (approach) needs the hand centered over the cup and slowed down before the gripper closes.
+# Phase 4 (carry) needs the hand over the pink cup, slowed down, and the blue cup within 1 cm of the pink cup in x/y.
+# Phase 5 (lower) aims the cup at 9.0 cm above the pink cup's root (no pressing) and ends once it has landed and
+# settled: 9.7 cm or less above the pink cup's root, within 1.5 cm in x/y, moving 5 cm/s or less. (The hand target pink+0.09 is never reached while holding the cup: the hand stops about
+# 8 cm higher, and pressing on after landing pushes the cup off sideways.)
+# Phases 2 (close), 3 (lift: its target follows the lifted cup), 6 (open and lift away) keep the stock counts 20, 100, 80.
+import sys as _sys, json as _json
+_ARRIVE = {
+    0: (160, 260, 0.015, None, None),
+    1: (30, 250, 0.006, 0.03, None),
+    4: (30, 400, 0.010, 0.05, "over"),
+    5: (15, 70, None, None, "seated"),
+}
+_orig_get_action = CupStackingStateMachine.get_action
+_orig_jpfa = CupStackingStateMachine._joint_position_franka_action
+_orig_reset = CupStackingStateMachine.reset
+_TRACE = {"dir": None, "fh": None, "ep": 0}
+
+def _arr_jpfa(self, env, target_pos_w, target_quat_w, gripper_cmd):
+    self._arr_target = target_pos_w.clone()
+    act = _orig_jpfa(self, env, target_pos_w, target_quat_w, gripper_cmd)
+    self._arr_last_act = act
+    return act
+
+def _arr_get_action(self, env):
+    self._arr_env = env
+    if self._event == 0 and self._step_count == 0 and _TRACE["dir"]:
+        if _TRACE["fh"]:
+            _TRACE["fh"].close()
+        _TRACE["ep"] += 1
+        _TRACE["fh"] = open(os.path.join(_TRACE["dir"], f"ep_{_TRACE['ep']:03d}.jsonl"), "w")
+    act = _orig_get_action(self, env)
+    if _TRACE["fh"]:
+        robot = env.scene["robot"]
+        o = env.scene.env_origins[0]
+        rec = {
+            "ev": self._event, "k": self._step_count,
+            "hand": (self._ee_pos_w(robot)[0] - o).tolist(),
+            "tgt": (self._arr_target[0] - o).tolist(),
+            "blue": (env.scene["blue_cup"].data.root_pos_w[0] - o).tolist(),
+            "pink": (env.scene["pink_cup"].data.root_pos_w[0] - o).tolist(),
+            "act": act[0].tolist(),
+        }
+        _TRACE["fh"].write(_json.dumps(rec) + "\n")
+    return act
+
+def _arr_advance(self):
+    if self._episode_done:
+        return
+    self._step_count += 1
+    rule = _ARRIVE.get(self._event)
+    env = getattr(self, "_arr_env", None)
+    if rule is None or env is None:
+        go = self._step_count >= self._events_dt[self._event]
+    else:
+        min_s, cap, ptol, vtol, extra = rule
+        robot = env.scene["robot"]
+        ee = self._ee_pos_w(robot)
+        prev = getattr(self, "_arr_prev_ee", None)
+        speed = (torch.linalg.norm(ee - prev, dim=-1) * 60.0) if prev is not None and prev.shape == ee.shape else torch.full((ee.shape[0],), 9.0, device=ee.device)
+        target = self._arr_target
+        if self._event == 0:
+            # the real hover point (the interpolation endpoint)
+            target = env.scene["blue_cup"].data.root_pos_w.clone()
+            target[:, 2] += 0.15
+        ok = torch.ones(ee.shape[0], dtype=torch.bool, device=ee.device)
+        if ptol is not None:
+            ok &= torch.linalg.norm(ee - target, dim=-1) <= ptol
+        if vtol is not None:
+            ok &= speed <= vtol
+        if extra in ("over", "seated"):
+            blue = env.scene["blue_cup"].data
+            pink = env.scene["pink_cup"].data
+            dxy = torch.abs(blue.root_pos_w[:, :2] - pink.root_pos_w[:, :2])
+            if extra == "over":
+                ok &= torch.all(dxy <= 0.010, dim=-1)
+            else:
+                ok &= torch.all(dxy <= 0.015, dim=-1)
+                ok &= (blue.root_pos_w[:, 2] - pink.root_pos_w[:, 2]) <= 0.097
+                # settled: blue cup moved 5 cm/s or less over the last frame (set 1 median at release: 5.1 cm/s).
+                # Position difference, not root_lin_vel_w, which stays noisy while the cups touch.
+                pb = getattr(self, "_arr_prev_blue", None)
+                bspeed = torch.linalg.norm(blue.root_pos_w - pb, dim=-1) * 60.0 if pb is not None else torch.full_like(ok, 9.0, dtype=torch.float)
+                ok &= bspeed <= 0.05
+        go = (self._step_count >= min_s and bool(ok.all().item())) or self._step_count >= cap
+        if self._step_count >= cap and not bool(ok.all().item()):
+            print(f"[ARRIVE] phase {self._event} hit cap {cap} without arriving: episode will not be recorded")
+            self._arr_capped = True
+    self._arr_prev_ee = self._ee_pos_w(env.scene["robot"]).clone() if env is not None else None
+    self._arr_prev_blue = env.scene["blue_cup"].data.root_pos_w.clone() if env is not None else None
+    if not go:
+        return
+    print(f"[ARRIVE] phase {self._event} -> {self._event + 1} after {self._step_count} steps")
+    self._event += 1
+    self._step_count = 0
+    if self._event >= len(self._events_dt):
+        self._episode_done = True
+
+_orig_lower = CupStackingStateMachine._phase_lower_to_release
+def _arr_lower(self, pink_cup_pos_w, num_envs, device):
+    # Lower until the blue cup sits 9.0 cm above (it seats at about 9.2 cm) the pink cup's root (inside the 8-10 cm success band), instead of
+    # aiming the hand at pink+0.09, which it can't reach while holding the cup: pressing on pushes the cup sideways.
+    target, grip = _orig_lower(self, pink_cup_pos_w, num_envs, device)
+    env = getattr(self, "_arr_env", None)
+    if env is not None:
+        if self._step_count == 0 or getattr(self, "_arr_grip_dz", None) is None:
+            self._arr_grip_dz = (self._ee_pos_w(env.scene["robot"])[:, 2] - env.scene["blue_cup"].data.root_pos_w[:, 2]).clone()
+        target = target.clone()
+        target[:, 2] = pink_cup_pos_w[:, 2] + 0.090 + self._arr_grip_dz
+    return target, grip
+CupStackingStateMachine._phase_lower_to_release = _arr_lower
+
+def _arr_reset(self):
+    _orig_reset(self)
+    self._arr_prev_ee = None
+    self._arr_grip_dz = None
+    self._arr_prev_blue = None
+    self._arr_capped = False
+
+_orig_success_mask = CupStackingStateMachine.success_mask
+def _arr_success_mask(self, env):
+    # an episode where a phase timed out (e.g. waited 400 frames over the pink cup) is not recorded
+    m = _orig_success_mask(self, env)
+    return m & (not getattr(self, "_arr_capped", False))
+CupStackingStateMachine.success_mask = _arr_success_mask
+
+CupStackingStateMachine._joint_position_franka_action = _arr_jpfa
+CupStackingStateMachine.get_action = _arr_get_action
+CupStackingStateMachine.advance = _arr_advance
+CupStackingStateMachine.reset = _arr_reset
 from simulator.datagen.state_machine.cutlery_arrangement import CutleryArrangementStateMachine
 from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksCollectionStateMachine
 
@@ -288,14 +421,40 @@ def main():
         os.makedirs(output_dir)
 
     env_cfg = parse_env_cfg(task_name, device=args_cli.device, num_envs=args_cli.num_envs)
-    # Targeted fill: blue_cup starts only in the empty object_pose cell x 8.800-8.867, y 6.513-6.580
-    # (offsets from init_state x 8.95, y 6.52; 5 mm margin). Pink cup and light keep their full ranges.
-    env_cfg.events.domain_randomize_0.params["pose_ranges"]["blue_cup"] = {
-        "x": (-0.145, -0.088),
-        "y": (-0.002, 0.055),
-        "z": (0.0, 0.0),
-    }
-    print("[FILL] blue_cup pose range:", env_cfg.events.domain_randomize_0.params["pose_ranges"]["blue_cup"])
+    # Cell fill: --blue_cell / --pink_cell restrict a cup's start to one object_pose cell (5 mm margin).
+    # Cells as in the README: x thirds of blue 8.80-9.00 / pink 9.00-9.20, y thirds of 6.38-6.58
+    # (front = low y, back = high y, near the wall). Offsets are from the task's init_state.
+    # Light keeps the evaluation's full range (intensity 2500-8000, 3000-6500 K), drawn per episode.
+    def _cell_range(cell, x0, init_xy):
+        row, col = cell.split("-")
+        xi = {"left": 0, "mid": 1, "right": 2}[col]
+        yi = {"front": 0, "middle": 1, "back": 2}[row]
+        w = 0.2 / 3
+        # 5 mm margin only between cells; none on the outer borders, so the edge strips the evaluation uses are covered
+        m = lambda i, side: 0.0 if (i == 0 and side == 0) or (i == 2 and side == 1) else 0.005
+        xs = (x0 + xi * w + m(xi, 0), x0 + (xi + 1) * w - m(xi, 1))
+        ys = (6.38 + yi * w + m(yi, 0), 6.38 + (yi + 1) * w - m(yi, 1))
+        return {"x": (xs[0] - init_xy[0], xs[1] - init_xy[0]), "y": (ys[0] - init_xy[1], ys[1] - init_xy[1]), "z": (0.0, 0.0)}
+    _ranges = env_cfg.events.domain_randomize_0.params["pose_ranges"]
+    if args_cli.blue_cell:
+        _ranges["blue_cup"] = _cell_range(args_cli.blue_cell, 8.80, (8.95, 6.52))
+    if args_cli.pink_cell:
+        _ranges["pink_cup"] = _cell_range(args_cli.pink_cell, 9.00, (9.07, 6.43))
+    # Absolute world ranges for the blue cup (override its cell on that axis), e.g. --blue_y_range 6.56 6.58 for the back edge.
+    if args_cli.blue_x_range or args_cli.blue_y_range:
+        _ranges["blue_cup"] = dict(_ranges["blue_cup"])
+        if args_cli.blue_x_range:
+            _ranges["blue_cup"]["x"] = (args_cli.blue_x_range[0] - 8.95, args_cli.blue_x_range[1] - 8.95)
+        if args_cli.blue_y_range:
+            _ranges["blue_cup"]["y"] = (args_cli.blue_y_range[0] - 6.52, args_cli.blue_y_range[1] - 6.52)
+    env_cfg.events.domain_randomize_0.params["max_retries"] = 50
+    _light = env_cfg.events.domain_randomize_1.params
+    if args_cli.intensity_range:
+        _light["intensity_range"] = tuple(args_cli.intensity_range)
+    if args_cli.temp_range:
+        _light["color_temperature_range"] = tuple(args_cli.temp_range)
+    print("[LIGHT] intensity_range:", _light["intensity_range"], "color_temperature_range:", _light["color_temperature_range"])
+    print("[CELLS] blue_cup range:", _ranges["blue_cup"], "pink_cup range:", _ranges["pink_cup"])
     # Same action space, gravity and gripper settings as scripts/rollout.py.
     env_cfg.use_teleop_device(device)
     env_cfg.seed = args_cli.seed if args_cli.seed is not None else int(time.time())
@@ -313,6 +472,10 @@ def main():
         _replace_recorder_manager(env, env_cfg, args_cli)
 
     rate_limiter = RateLimiter(args_cli.step_hz)
+    if args_cli.trace_dir:
+        os.makedirs(args_cli.trace_dir, exist_ok=True)
+        _TRACE['dir'] = args_cli.trace_dir
+    assert args_cli.num_envs == 1, 'arrival checks need --num_envs 1 (envs would wait for each other)'
 
     if hasattr(env, "initialize"):
         env.initialize()
@@ -371,6 +534,9 @@ def main():
                         current_recorded_demo_count,
                         start_record_state,
                     )
+                    if _TRACE["fh"]:
+                        _TRACE["fh"].write(_json.dumps({"end": True, "success": bool(successes[0])}) + "\n")
+                        _TRACE["fh"].close(); _TRACE["fh"] = None
                     for success in successes:
                         if success:
                             print(f"\033[92m[Data Usage]{cnt}/{len(episodes)} success.\033[0m")

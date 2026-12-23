@@ -1,0 +1,43 @@
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/spec/mine#> .
+
+# Object Poses axis
+spec:object_pose_axis a cp:ObjectPoseAxis .
+
+# Blue cup
+spec:object_pose_axis cp:hasRequirement spec:blue_cup_requirement .
+
+spec:blue_cup_requirement a cp:ObjectPositionRequirement ;
+    cp:hasTaskObject spec:blue_cup ;
+    cp:hasAreaConfiguration spec:blue_cup_area ;
+    cp:minEpisodesPerCell 5 .
+
+spec:blue_cup a cp:TaskObject ;
+    cp:name "blue_cup" .
+
+spec:blue_cup_area a cp:AreaConfiguration ;
+    cp:hasCoverageGrid spec:blue_cup_grid ;
+    cp:areaXMin 8.80 ; cp:areaXMax 9.00 ;
+    cp:areaYMin 6.38 ; cp:areaYMax 6.58 .
+
+spec:blue_cup_grid a cp:CoverageGrid ;
+    cp:numCellW 2 ; cp:numCellH 2 .
+
+# Pink cup
+spec:object_pose_axis cp:hasRequirement spec:pink_cup_requirement .
+
+spec:pink_cup_requirement a cp:ObjectPositionRequirement ;
+    cp:hasTaskObject spec:pink_cup ;
+    cp:hasAreaConfiguration spec:pink_cup_area ;
+    cp:minEpisodesPerCell 5 .
+
+spec:pink_cup a cp:TaskObject ;
+    cp:name "pink_cup" .
+
+spec:pink_cup_area a cp:AreaConfiguration ;
+    cp:hasCoverageGrid spec:pink_cup_grid ;
+    cp:areaXMin 9.00 ; cp:areaXMax 9.20 ;
+    cp:areaYMin 6.38 ; cp:areaYMax 6.58 .
+
+spec:pink_cup_grid a cp:CoverageGrid ;
+    cp:numCellW 2 ; cp:numCellH 2 .

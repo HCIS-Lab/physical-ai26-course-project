@@ -70,13 +70,24 @@ python scripts/rollout.py \
     --eval_rounds=50
 ```
 
+### GR00T NF4 LoRA checkpoints
+
+For checkpoints created by `scripts/train_groot_nf4.py`, install
+`bitsandbytes==0.48.2` in the simulator environment
+(`uv pip install --python "$(command -v python)" --no-deps bitsandbytes==0.48.2`).
+Use `--policy_type=lerobot-groot` with the checkpoint's `pretrained_model`
+directory. Rollout uses CUDA to reconstruct the NF4 base from the
+checkpoint's recorded base model path, restore the LoRA weights from
+`adapter_model.safetensors`, and load the saved processors. The recorded base
+model path must be accessible in the simulator environment.
+
 ### Flag reference
 
 | Flag | Description |
 |---|---|
 | `--task` | The task to evaluate on: an eval file under `eval/` (see the table above). It also accepts a registered task id or a `module:Class` reference; the module of a `module:Class` must be importable, for example by running from the repository root with `PYTHONPATH=.` ([section 5](#5-evaluating-a-self-defined-task)). |
 | `--policy_type` | **Required.** `lerobot-<type>`, where `<type>` is the `--policy.type` used in training. Accepted values: `lerobot-diffusion`, `lerobot-act`, `lerobot-groot`, `lerobot-smolvla`, `lerobot-pi0`, `lerobot-pi05`, `lerobot-xvla`, `lerobot-vqbet`, `lerobot-tdmpc`, `lerobot-sac`. The options each policy needs in training are in [LeRobot Training §4](lerobot_training.md#4-policies). `lerobot-pi0` and `lerobot-pi05` need the patched `transformers` of their own environment; in the simulator environment, install it into a separate folder and put that folder first on `PYTHONPATH`: `uv pip install --python .venv-sim/bin/python --target ~/tf_fork --no-deps "transformers @ git+https://github.com/huggingface/transformers.git@fix/lerobot_openpi" "tokenizers>=0.21,<0.22"`, then `PYTHONPATH=$HOME/tf_fork:$PYTHONPATH python scripts/rollout.py ...` ; `lerobot-vqbet`, `lerobot-tdmpc`, and `lerobot-sac` are not supported: the first two take one camera only, which rollout does not feed, and the SAC rollout fails with image inputs. |
-| `--policy_checkpoint_path` | **Required.** The checkpoint's `pretrained_model` folder (the one containing `config.json` and `model.safetensors`). |
+| `--policy_checkpoint_path` | **Required.** The checkpoint's `pretrained_model` folder (the one containing `config.json` and either `model.safetensors` or the GR00T NF4 `adapter_model.safetensors`). |
 | `--policy_action_horizon` | Number of actions executed from each inference before the policy runs again. Overrides `n_action_steps` from the checkpoint, which is used by default. It must be positive and at most the number of actions one inference predicts: `horizon - n_obs_steps + 1` for Diffusion Policy, `chunk_size` for ACT. ACT with temporal ensembling only accepts `1`. The values in use are printed at start. |
 | `--policy_language_instruction` | Language instruction for language-conditioned policies, the same for every episode. By default each episode gets its own task text from the eval file (by name or by color), which is also logged as `instruction`. |
 | `--device=cuda` | Runs simulation and inference on the GPU. |
@@ -87,9 +98,23 @@ python scripts/rollout.py \
 | `--num_envs` | Number of environments simulated in parallel (default 1); this many episodes run at once, and the total is still capped by `--eval_rounds`. |
 | `--headless` | Runs without the GUI window. |
 
-Besides the success rate, every rollout writes a per-episode log to
-`outputs/rollout/<timestamp>.jsonl` (no flag needed). After a header line,
-there is one line per episode:
+Every rollout writes a log to `outputs/rollout/<timestamp>.jsonl`. Read the
+first line to see which experiment ran.
+
+| Header fields | What they tell you |
+|---|---|
+| `task_input`, `task`, `eval_file`, `eval_sha256` | The original task argument, resolved task ID, and the evaluation file and hash |
+| `policy_type`, `checkpoint`, `checkpoint_folder` | The policy type, original checkpoint argument, and local folder it resolves to when the header is written. |
+| `training_dataset` | The repo ID, local dataset root, and revision available in the checkpoint's `train_config.json`. A missing config or dataset reference gives `null`. |
+| `action_horizon`, `action_horizon_override` | The policy's configured `n_action_steps` after loading, and the command-line override if supplied. A policy without this setting logs a `null` horizon. |
+| `seed`, `num_envs`, `eval_rounds`, `episode_length_s` | The scene seed, parallel environment count, requested number of episodes, and configured duration. When `eval_rounds` is zero, the default timeout is disabled. |
+| `step_hz`, `device`, `headless`, `policy_language_instruction` | The wall-clock step rate limit, simulation device, GUI mode, and optional task text override |
+
+For example, `"action_horizon": 20, "action_horizon_override": null` means
+the checkpoint supplied the horizon of 20. Existing version-1 logs are still
+readable, with these additional fields available on new runs.
+
+After the header, there is one line per episode.
 
 ```json
 {"type": "episode", "episode": 3, "status": "failed",
@@ -118,7 +143,7 @@ the dataset does not cover and where to record next
 
 ```bash
 uv run python scripts/store.py compare --store stores/<repo_name> --spec my_specs/object_pose.ttl \
-    --rollout-log outputs/rollout/<timestamp>.jsonl
+    --rollout-log outputs/rollout/<filename>.jsonl
 ```
 
 Append the specs of the other axes after the first to compare them in the

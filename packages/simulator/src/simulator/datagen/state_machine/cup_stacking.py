@@ -35,7 +35,7 @@ _FRANKA_ARM_JOINT_NAMES = (
 _GRIPPER_OPEN = 1.0
 _GRIPPER_CLOSE = -1.0
 
-_MAX_CARTESIAN_DELTA = 0.018
+_MAX_CARTESIAN_DELTA = 0.015
 _MAX_ROT_DELTA = 0.08
 _IK_DLS_LAMBDA = 0.01
 
@@ -108,7 +108,7 @@ class CupStackingStateMachine(StateMachineBase):
     returning actions.
     """
 
-    MAX_STEPS: int = 720
+    MAX_STEPS: int = 900
 
     def __init__(self) -> None:
         self._step_count: int = 0
@@ -129,12 +129,12 @@ class CupStackingStateMachine(StateMachineBase):
         self._gripper_down_yaw_offset_w: torch.Tensor | None = None
         self._event: int = 0
         self._events_dt = [
-            160,  # Phase 0: Move above the blue cup
-            80,  # Phase 1: Approach down to the blue cup
-            20,  # Phase 2: Close gripper to grasp
-            100,  # Phase 3: Lift blue cup upward
-            120,  # Phase 4: Move blue cup above the pink cup
-            40,  # Phase 5: Lower/place and release
+            200,  # Phase 0: Move above the blue cup
+            120,  # Phase 1: Approach down to the blue cup
+            40,  # Phase 2: Close gripper to grasp
+            150,  # Phase 3: Lift blue cup upward
+            180,  # Phase 4: Move blue cup above the pink cup
+            60,  # Phase 5: Lower/place and release
             80,  # Phase 6: Move up and away
         ]
 

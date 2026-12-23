@@ -154,6 +154,11 @@ def _make_recorder_manager_class():
             env = self._env
             for env_id in range(env.num_envs):
                 self._env_steps_record[env_id] += 1
+                mask = getattr(self, "capture_mask", None)
+                if not getattr(self, "capture_frame", True) or (mask is not None and not mask[env_id]):
+                    # Drop the entire pre-action pair before any asynchronous image writes.
+                    self._episodes[env_id]._data.clear()
+                    continue
                 if self._env_steps_record[env_id] <= self._skip_frames:
                     continue
                 frame = env.cfg.build_lerobot_frame(self._episodes[env_id], self._dataset_cfg)

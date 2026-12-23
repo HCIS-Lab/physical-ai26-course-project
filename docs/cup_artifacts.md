@@ -10,8 +10,9 @@ Both policies learned from the same 417 episodes. The step counts refer to optim
 | --- | --- | --- |
 | [V11 FT-V10 · 20K](https://huggingface.co/DanielDo211/act-cup-stacking-v11-ft-v10-20k/tree/61c5fbfd974263d49cc1ff1df9768ad8e0dd557f) | V10 fine-tuned policy at 10K, then 20K more updates on V11 | Reproduce the continued-training run. The release uses the 20K checkpoint from a 30K run. |
 | [V11 scratch · 40K](https://huggingface.co/DanielDo211/act-cup-stacking-v11-scratch-40k/tree/f3ae9a4f75fc871867ee403d0ee673593d4ce76e) | Fresh ACT head and ImageNet-pretrained ResNet18, trained for 40K updates on V11 | Use as a baseline without prior cup-policy training. |
+| [V11 scratch · 40K + TE](https://huggingface.co/oniaaa/act-cup-stacking-v11-scratch-40k-te) | Same weights as scratch · 40K; `config.json` enables temporal ensembling (`temporal_ensemble_coeff=0.01`, `n_action_steps=1`) | **Best so far:** 270/300 (90.0%) over seeds 42, 7 and 123. Run it without `--policy_action_horizon`. |
 
-Each model card reports **87 successful stacks in 100 simulated episodes** on the development seed used for checkpoint selection. Both runs used training seed 42, batch size 4 and learning rate 0.00001. The update budgets differ, so this comparison cannot isolate the effect of initialization. Neither upload includes optimizer state for resuming training.
+Each model card reports **87 successful stacks in 100 simulated episodes** on the development seed used for checkpoint selection. On seeds 42, 7 and 123 the releases score 83.0% (scratch) and 85.0% (FT-V10), and scratch + TE scores 90.0%; see [the multi-seed evaluation](#multi-seed-evaluation). Both runs used training seed 42, batch size 4 and learning rate 0.00001. The update budgets differ, so this comparison cannot isolate the effect of initialization. Neither upload includes optimizer state for resuming training.
 
 ## Which dataset should I use?
 
@@ -47,6 +48,17 @@ python scripts/rollout.py --task=eval/cup_stacking_eval.py \
 ```
 
 Keep the downloaded ACT configuration intact for chunk size 100 and temporal ensembling disabled. Record successes out of 100 completed episodes. Use a new seed for an independent check and record it separately in the [tracker](../PERFORMANCE_TRACKING.md).
+
+## Multi-seed evaluation
+
+[E11–E22](../PERFORMANCE_TRACKING.md#e11e22--held-out-seeds-and-temporal-ensembling) evaluate both releases with temporal ensembling off and on, on seeds 42, 7 and 123 (100 episodes each, four environments). Rollout logs are in [oniaaa/cup-stacking-eval-chung-hsi](https://huggingface.co/datasets/oniaaa/cup-stacking-eval-chung-hsi). To repeat them, or to add a new checkpoint to the comparison:
+
+```bash
+source scripts/sim_env.sh
+bash scripts/eval_te_seeds.sh                    # all seeds and both models
+SEEDS="42" MODELS="scratch" bash scripts/eval_te_seeds.sh   # a subset
+python scripts/summarize_rollouts.py outputs/rollout/*.jsonl  # rates, 95% CIs, paired tests
+```
 
 ## Download training data
 

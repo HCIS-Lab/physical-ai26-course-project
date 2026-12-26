@@ -175,10 +175,17 @@ be tested, because ACT ignores it and the language models barely succeed.
 | `analysis/grasp_offset.py`, `analysis/offline_replay/` | analysis scripts (copied from `outputs/analysis/`) |
 | `figures/` | brightness gap, augmentation check, round 1 loss, success and offline replay plots (copied from `outputs/figures/`) |
 | `scripts/` | the run and helper scripts from `outputs/`; `smolvla_base_franka_config.json` is the edited `config.json` of `outputs/smolvla_base_franka` |
+| `train_configs/` | the full `train_config.json` LeRobot saved with each final checkpoint (E1–E3 were started by hand and have no script, so this is their only exact record) |
 
 These are copies. To run one, put it back where its header says (`outputs/...`) and run it from the repo root;
 the scripts find the repo root from their own location. The `.npz` replay outputs, checkpoints and videos are not
 copied.
+
+To repeat a run, download the dataset to the `dataset.root` in its config, then on a copy of the config set
+`resume` to false, `checkpoint_path` and `wandb.run_id` to null (E5/E6 were saved after the crash resume), and
+pick a new `output_dir`:
+`.venv/bin/lerobot-train --config_path=<that copy>`. E9 also needs `outputs/smolvla_base_franka` (the model files of
+`lerobot/smolvla_base` with `scripts/smolvla_base_franka_config.json` as `config.json`).
 
 ## Files on the workstation
 

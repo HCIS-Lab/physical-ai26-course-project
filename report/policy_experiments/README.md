@@ -11,12 +11,12 @@ Model: https://huggingface.co/Briannnnnnn/cup_stacking_act_e6
 
 | Repo | Contents |
 |---|---|
-| [`Briannnnnnn/cup_stacking_act_e6`](https://huggingface.co/Briannnnnnn/cup_stacking_act_e6) | E6 ACT, at the repo root |
-| [`Briannnnnnn/cup_stacking_policy_experiments`](https://huggingface.co/Briannnnnnn/cup_stacking_policy_experiments) | `E10_diffusion_v2_aug/`, `E9_smolvla/`, `E7_groot_v2/` |
+| [`Briannnnnnn/cup_stacking_policy_experiments`](https://huggingface.co/Briannnnnnn/cup_stacking_policy_experiments) | all four v2 policies, one folder each: `E6_act_v2_aug/`, `E10_diffusion_v2_aug/`, `E9_smolvla/`, `E7_groot_v2/` |
+| [`Briannnnnnn/cup_stacking_act_e6`](https://huggingface.co/Briannnnnnn/cup_stacking_act_e6) | E6 alone, at the repo root: the submission link (downloads the way `docs/rollout.md` describes) |
 
-Each holds the final `pretrained_model` and its `train_config.json`, and has a model card with a run command. Check
-on 12-26: E6 downloaded anonymously is byte-identical to the local checkpoint, and 5 rollout episodes (seed 42)
-reproduce the original run (5/5). The other runs (E1–E3, E5, E8) are only on the workstation.
+Each folder holds the final `pretrained_model` and its `train_config.json`; each repo has a model card with a run
+command. Check on 12-26: every file in both repos, downloaded anonymously, is byte-identical to the local checkpoint,
+and 5 rollout episodes (seed 42) with the downloaded E6 reproduce the original run (5/5). The other runs (E1–E3, E5, E8) are only on the workstation.
 
 Download and run, from the repo root:
 

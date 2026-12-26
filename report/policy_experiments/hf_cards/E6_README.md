@@ -55,5 +55,5 @@ python scripts/rollout.py --task=eval/cup_stacking_eval.py --policy_type=lerobot
 
 - Code, rollout logs and the full experiment log: https://github.com/abner0501/physical-final-project
   (`report/policy_experiments/README.md`).
-- The other policies trained on the same data (Diffusion Policy, SmolVLA, GR00T N1.5):
+- All four policies trained on the same data (this ACT, Diffusion Policy, SmolVLA, GR00T N1.5) in one repo:
   [`Briannnnnnn/cup_stacking_policy_experiments`](https://huggingface.co/Briannnnnnn/cup_stacking_policy_experiments).

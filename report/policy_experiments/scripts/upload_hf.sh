@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Upload the four policies trained on dataset v2 to Hugging Face, as public model repos:
 #   $HF_USER/cup_stacking_act_e6                E6 ACT (the submission policy), at the repo root
-#   $HF_USER/cup_stacking_policy_experiments    E10 Diffusion, E9 SmolVLA, E7 GR00T, one folder each
+#   $HF_USER/cup_stacking_policy_experiments    all four: E6 ACT, E10 Diffusion, E9 SmolVLA, E7 GR00T, one folder each
 # Only each run's final pretrained_model is uploaded (not training_state), plus a model card per repo
 # (outputs/hf_cards/). Re-running is safe: files already on the Hub are skipped.
 #
@@ -21,7 +21,7 @@ echo "== $E6"
 $HF upload "$E6" "$(ckpt E6_act_v2_aug)" . --repo-type model --commit-message "E6 ACT checkpoint (v2 + augmentation, 98/100)"
 $HF upload "$E6" outputs/hf_cards/E6_README.md README.md --repo-type model --commit-message "Model card"
 
-for e in E10_diffusion_v2_aug E9_smolvla E7_groot_v2; do
+for e in E6_act_v2_aug E10_diffusion_v2_aug E9_smolvla E7_groot_v2; do
   echo "== $EX/$e ($(du -sh "$(ckpt $e)" | cut -f1))"
   $HF upload "$EX" "$(ckpt $e)" "$e" --repo-type model --commit-message "$e checkpoint"
 done

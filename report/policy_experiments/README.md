@@ -5,8 +5,33 @@ to 12-26. Material for report sections 3 "Policy Training" and 4 "Policy Results
 and `../round1_v2/README.md` (B).
 
 **Submission policy: E6 (ACT, v2 + brightness/contrast augmentation), 98/100.**
+Model: https://huggingface.co/Briannnnnnn/cup_stacking_act_e6
 
-Checkpoints and videos are only on the training workstation, in this repo's `outputs/` folder (in `.gitignore`).
+## Checkpoints on Hugging Face (public)
+
+| Repo | Contents |
+|---|---|
+| [`Briannnnnnn/cup_stacking_act_e6`](https://huggingface.co/Briannnnnnn/cup_stacking_act_e6) | E6 ACT, at the repo root |
+| [`Briannnnnnn/cup_stacking_policy_experiments`](https://huggingface.co/Briannnnnnn/cup_stacking_policy_experiments) | `E10_diffusion_v2_aug/`, `E9_smolvla/`, `E7_groot_v2/` |
+
+Each holds the final `pretrained_model` and its `train_config.json`, and has a model card with a run command. Check
+on 12-26: E6 downloaded anonymously is byte-identical to the local checkpoint, and 5 rollout episodes (seed 42)
+reproduce the original run (5/5). The other runs (E1–E3, E5, E8) are only on the workstation.
+
+Download and run, from the repo root:
+
+```bash
+hf download Briannnnnnn/cup_stacking_act_e6 --local-dir checkpoints/cup_stacking_act_e6 --repo-type model
+hf download Briannnnnnn/cup_stacking_policy_experiments --include "E10_diffusion_v2_aug/*" \
+  --local-dir checkpoints/experiments --repo-type model    # one experiment folder
+source scripts/sim_env.sh
+python scripts/rollout.py --task=eval/cup_stacking_eval.py --policy_type=lerobot-act \
+  --policy_checkpoint_path=checkpoints/cup_stacking_act_e6 --device=cuda --enable_cameras --headless \
+  --eval_rounds=100 --seed=42
+```
+
+Videos and the other checkpoints are only on the training workstation, in this repo's `outputs/` folder (in
+`.gitignore`).
 The small files are copied into this folder (see "Files in this folder" below): rollout logs, analysis notes,
 figures and scripts. Paths such as `outputs/...` and `logs/...` refer to the workstation copy of the repo.
 
@@ -175,6 +200,7 @@ be tested, because ACT ignores it and the language models barely succeed.
 | `analysis/grasp_offset.py`, `analysis/offline_replay/` | analysis scripts (copied from `outputs/analysis/`) |
 | `figures/` | brightness gap, augmentation check, round 1 loss, success and offline replay plots (copied from `outputs/figures/`) |
 | `scripts/` | the run and helper scripts from `outputs/`; `smolvla_base_franka_config.json` is the edited `config.json` of `outputs/smolvla_base_franka` |
+| `hf_cards/` | the two Hugging Face model cards (uploaded by `scripts/upload_hf.sh`) |
 | `train_configs/` | the full `train_config.json` LeRobot saved with each final checkpoint (E1–E3 were started by hand and have no script, so this is their only exact record) |
 
 These are copies. To run one, put it back where its header says (`outputs/...`) and run it from the repo root;
@@ -206,7 +232,6 @@ pick a new `output_dir`:
 
 ## Open items
 
-- E6 is not uploaded to Hugging Face yet. The submission needs a public model link.
 - The E9 gripper filter run (`outputs/run_E9_grip.sh`, about 1.6 h alone) would show whether the gripper flips are
   what holds SmolVLA back.
 - Brightening the rollout images about 1.4× for E5 would directly test the light-gap explanation (about 2.5 h of

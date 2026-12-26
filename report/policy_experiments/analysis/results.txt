@@ -1,0 +1,102 @@
+Offline replay check, 2026-12-23. Demo frames fed through each policy exactly as scripts/rollout.py feeds sim frames
+(same raw_observation_to_observation + saved pre/post-processors + select_action every frame).
+Episodes: 5 58 111 164 191 217 270 323 376 429 (191 = color-form instruction). Training demos, so this tests fit, not generalization.
+Columns: MAE 1-8 = arm error over the first 8 actions after each re-plan; rel err = error / error of holding the pose at re-plan time;
+path/net = within-chunk path length / net displacement (demo 1.1); jump = change at chunk boundary; opens = gripper >= 0 while demo holds
+(sim opens fully on any >= 0), closes = gripper < 0 while demo is open; +-15 frames around demo grasp/release ignored.
+
+All 10 episodes:
+variant                             MAE 1-8  rel err  path/net   jump  opens  closes
+E1 ACT                               0.422°    0.120       1.2  0.55°      3       2
+E2 Diffusion                         0.369°    0.365       1.3  0.39°     18       8
+E3 GR00T                             0.719°    0.550       5.2  0.72°      4       4
+
+Inference variants, episodes 5 191 323:
+variant                             MAE 1-8  rel err  path/net   jump  opens  closes
+E3 GR00T 30k, ODE 4 (rollout)        0.729°    0.605       5.4  0.75°      4       1
+E3 GR00T 30k, seed 1                 0.717°    0.595       5.4  0.74°      3       1
+E3 GR00T 10k                         0.950°    0.785       6.4  0.86°      0       2
+E3 GR00T 20k                         0.783°    0.646       6.1  0.78°      0       1
+E3 GR00T 30k, ODE 16                 0.765°    0.638       5.3  0.87°      2       1
+E2 Diff DDIM10 h8 (rollout)          0.343°    0.367       1.3  0.37°     12       0
+E2 Diff DDIM10 h8, seed 1            0.334°    0.357       1.3  0.35°     12       1
+E2 Diff DDIM50 h8                    0.361°    0.386       1.3  0.42°      6       3
+E2 Diff DDIM100 h8                   0.373°    0.399       1.3  0.43°      7       3
+E2 Diff DDIM10 h15                   0.353°    0.342       1.4  0.51°     14       6
+
+2026-12-25: E7 (GR00T round 2: v2 + brightness/contrast aug, bs16, 30k, cosine 1e-4 -> 1e-5), episodes 5 191 323.
+variant                             MAE 1-8  rel err  path/net   jump  opens  closes
+E3 GR00T 30k (round 1)               0.729°    0.605       5.4  0.75°      4       1
+E7 GR00T 10k                         1.133°    0.945       7.9  1.16°      0       2
+E7 GR00T 20k                         0.748°    0.624       6.4  0.83°      1       1
+E7 GR00T 30k (rollout: 4/100)        0.583°    0.485       5.6  0.65°      0       1
+E7 30k, action head in fp32          0.576°    0.479       5.5  0.65°      0       1   (bf16 is not the cause)
+
+Within-chunk wiggle (residual after a straight-line fit to each 16-step chunk), E3 30k: 0.313° per step with seed 0 and with
+seed 1, correlation between the two seeds 0.02 -> random sampling spread, not a fixed pattern. Demo wiggle 0.044°.
+Fitting a straight line to each predicted chunk lowers all-step MAE: E3 0.746° -> 0.678°, E7 0.598° -> 0.488°.
+More training lowers the mean error (E3 0.73° -> E7 0.58°) but not the wiggle (path/net 5.4 -> 5.6).
+Net motion per chunk in GR00T's min-max units (v2): 16 frames at 60 Hz = 0.034 (1.7% of joint range);
+48 frames (16 steps at 20 Hz) = 0.102 (5.1%); 100 frames (ACT chunk) = 0.198 (9.9%).
+Base model nvidia/GR00T-N1.5-3B: state_encoder slot 31 (new_embodiment) is still at init (W std 0.0200, b = 0).
+
+2026-12-25 closed-loop check with videos (outputs/videos/, episodes 0-7, seed 42; outputs/rollout_record.py, run_record_videos.sh).
+Jitter = mean |2nd difference| of the commanded arm joints per step (demos 0.02 deg):
+  E7 raw            0.84 deg   1/8 succeeded (ep 4)
+  E7 avg8+line fix  0.13 deg   0/8   (outputs/groot_smoothing.py: average 8 samples per chunk + straight-line fit)
+  E6 ACT            0.08 deg   8/8
+-> Removing the jitter did not help: jitter is NOT the cause of GR00T's failures.
+Fingertip position (Panda DH forward kinematics on measured joints) when the gripper first closes, compared with
+E6's grasp point in the same episode (E6 always grasps at the cup):
+  E7 raw: 5.1 cm off horizontally on average (+1.1 cm higher); the one success was 0.7 cm off.
+  E7 fix: 7.8 cm off (+2.0 cm higher).
+  E7's grasp points follow the cup (correlation with E6's points: x 0.87, y 0.96) but with a consistent bias of
+  roughly +3 to +5 cm (mostly +x, +y), so it sees the cup but does not localize it precisely.
+Videos: the gripper comes down beside or above the cup, closes on nothing, lifts empty and still does the
+place motion; in E7 raw episode 0 it knocks the cup over.
+
+2026-12-25: E8 = E7 + unfrozen vision encoder (--policy.tune_visual=true, 1.50B trainable), 30k steps, loss 0.006.
+Rollout 100 episodes, seed 42: E8 1/100 (episode 12) vs E7 4/100: McNemar p = 0.375 (no difference); vs E6 98/100 p = 1e-29.
+Closed loop, episodes 0-7 (outputs/videos/E8, outputs/analysis/grasp_offset.py, reference = E6 grasp point):
+variant      success  jitter   mean horizontal offset at first close   height
+E6 ACT        8/8     0.079°   (reference)
+E7 raw        1/8     0.842°   5.1 cm (0.7-8.7)                         +1.1 cm
+E7 fix        0/8     0.129°   7.8 cm                                   +2.0 cm
+E8            0/8     0.806°   2.7 cm (1.7-3.6), dx +1.4 dy +2.2 on average, every episode dx>0 and dy>0   -0.7 cm
+Finger width (sum of both finger joints) 0.5 s after close: E6 4.7-5.0 cm (holding the cup) in 8/8; E7/E8 failures 0.0 cm (closed on air).
+Gripper is 8 cm open, the cup is held at 4.8 cm, so the margin along the closing direction is about +-1.6 cm.
+E8 closes 0.4-0.7 s earlier than E6 in 4/8 episodes (in ep4 and ep7 the tip passes within 1.0 and 0.6 cm of the target in the second around the close).
+Reading: unfreezing vision halves the grasp error and removes the height bias (vision is part of the problem), but a 2-3 cm
+systematic +x/+y offset plus early closing remain, the jitter is unchanged, and success stays at about 0.
+
+==== E9 SmolVLA (from lerobot/smolvla_base, v2 + brightness/contrast aug, bs 64, 20k steps, 2h43m; 12-26) ====
+Rollout 100 eps seed 42: 37/100 (Wilson 28-47%); first 50: 19, last 50: 18.
+Paired exact McNemar: E6 vs E9 61/0 p=8.7e-19; E1 vs E9 53/8 p=3e-9; E5 vs E9 46/5 p=2.3e-9;
+  E9 vs E7 34/1 p=2.1e-9; E9 vs E8 37/1 p=2.8e-10.  -> best VLA, still far below ACT.
+Instruction: "blue cup" 18/46, "blue object" 19/54 (no difference).
+Recorded eps 0-7: 3/8 (ep4, 5, 7 succeed).
+  jitter 0.235 deg/step (E6 0.079, E8 0.806, demos 0.02)
+  grasp offset at the sustained close (gripper stays closed >= 0.5 s) vs E6's grasp point:
+    E9 mean 2.3 cm, median 1.8 cm (0.9-4.5); E8 mean 2.6, median 2.4. E9 bias dx>0, dy<0 (opposite y sign to GR00T).
+  gripper state flips within -0.5..+1.5 s of the first close: E6 [1,1,1,3,1,1,1,1], E8 [1,1,5,1,1,1,1,1],
+    E9 [3,3,7,11,1,5,7,7]. E9 gripper values are full +/-1 flips (|g|<0.3 in 0.1% of frames), inside one 50-step chunk.
+  failures: ep6 held the cup (finger width 4.9 cm) then opened at ~5.1 s and dropped it (cup tipped over);
+    ep1/ep2/ep3 flicker at the grasp and close fully on air (0 cm), ep2/ep3 knock the cup over;
+    ep0 steady close 0.9 cm from E6's point but still empty.
+Reading: SmolVLA localizes better than GR00T and is smoother, but its gripper flickers at the grasp like
+  Diffusion (E2); flicker + ~2 cm position error explain most failures. Not tested: smoothing / hysteresis on the gripper.
+
+==== E10 Diffusion = E2 settings (DDIM 10, bs 8, 100k steps) on v2 + E6's brightness/contrast aug (12-26) ====
+Training 3h11m, final loss 0.003 (E2 0.003). Rollout 100 eps seed 42: 52/100 (Wilson 42-62%); first 50: 25, last 50: 27.
+Paired exact McNemar: E10 vs E2 (first 50 eps) 21/9 p=0.043; E10 vs E9 32/17 p=0.044; E6 vs E10 47/1 p=3.5e-13;
+  E1 vs E10 38/8 p=9e-6; E5 vs E10 36/10 p=1.6e-4; E10 vs E7 52/4 p=1e-11.
+  -> v2 + aug roughly doubles Diffusion (26% -> 50% on the same 50 eps); v2 and aug not separated for Diffusion.
+Instruction: "blue cup" 22/46, "blue object" 30/54 (Diffusion does not read the text: chance difference).
+Light thirds (dim -> bright): 18/33, 19/33, 15/34 (no dim-light penalty).
+Recorded eps 0-7: 5/8 (fail ep0, 3, 7). jitter 0.228 deg/step (E9 0.235, E6 0.079).
+  sustained-close offset vs E6: median 1.5 cm (0.8-3.0); successes 0.8-1.8 cm, failures 3.0 / 1.9 / 2.2 cm with dz -1.4 / -1.4 / +2.3.
+  gripper flips within -0.5..+1.5 s of the first close: [1,3,1,1,1,1,1,3] (E6-like; E9 3-11).
+  all three failures close fully on air at the first grasp (finger width 0); videos show the fingers closing beside / above the cup.
+Reading: with v2 + aug, Diffusion's closed-loop gripper is clean in these 8 episodes; its remaining failures are grasp
+  position (2-3 cm or too high), like the VLAs, not flicker. The E2 flicker diagnosis was offline on v1 and was never
+  checked in closed loop.

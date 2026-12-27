@@ -1,0 +1,55 @@
+Store   : stores/cup_stacking_sm_v2
+Spec    : object_pose  (/workspace/physical-ai26-final-project/my_specs/object_pose.ttl)
+Episodes: 462
+
+[blue_cup] x=8.750..9.050  y=6.330..6.630  covered 36/36 cells (>= 5 each)
+
+[pink_cup] x=8.950..9.250  y=6.330..6.630  covered 36/36 cells (>= 5 each)
+
+WARNING   Episode 120: initial position of 'blue_cup' at (9.053203, 6.538983) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 149: initial position of 'blue_cup' at (8.95784, 6.631054) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 153: initial position of 'blue_cup' at (8.974829, 6.63136) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 15: initial position of 'blue_cup' at (8.845665, 6.631875) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 165: initial position of 'pink_cup' at (9.250208, 6.467287) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 170: initial position of 'pink_cup' at (8.973199, 6.630599) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 172: initial position of 'blue_cup' at (9.053944, 6.457222) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 216: initial position of 'pink_cup' at (9.250975, 6.387289) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 238: initial position of 'pink_cup' at (9.250102, 6.534646) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+WARNING   Episode 266: initial position of 'pink_cup' at (9.250191, 6.429566) is outside the required area; it does not count toward coverage  [cup_stacking_sm_v2]
+          ... and 14 more WARNING lines (all of them are in findings/*.ttl in the store)
+
+RESULT: coverage spec met
+
+================================================================================
+
+Store   : stores/cup_stacking_sm_v2
+Spec    : image_augmentation  (/workspace/physical-ai26-final-project/my_specs/image_augmentation.ttl)
+Episodes: 462
+
+[rect_light] intensity=2000..9000  temperature=2700..7000 K  covered 28/28 cells (>= 5 each)
+
+
+RESULT: coverage spec met
+
+================================================================================
+
+Store   : stores/cup_stacking_sm_v2
+Spec    : object_property  (/workspace/physical-ai26-final-project/my_specs/object_property.ttl)
+Episodes: 462
+
+[blue_cup] 2/2 references seen (episodes >= needed); color (0.255, 0.412, 0.882)
+  "blue cup" (name)              439 / 20  
+  "blue object" (color)           23 / 20  
+
+[pink_cup] 2/2 references seen (episodes >= needed); color (1, 0.078, 0.576)
+  "pink cup" (name)              439 / 20  
+  "pink object" (color)           23 / 20  
+
+
+RESULT: coverage spec met
+
+Findings written to stores/cup_stacking_sm_v2/findings/
+Figures written to stores/cup_stacking_sm_v2/figures/ (3):
+  stores/cup_stacking_sm_v2/figures/object_pose__blue_cup.png
+  stores/cup_stacking_sm_v2/figures/object_pose__pink_cup.png
+  stores/cup_stacking_sm_v2/figures/image_augmentation__rect_light.png

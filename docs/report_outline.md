@@ -88,14 +88,20 @@ Every row keeps the same 109 V9 demonstrations (89,925 frames). “Only” descr
 
 **Protocol.** Each run started from V10 at 10K with a fresh optimizer, batch size 4, learning rate 1e-5 and one training seed (42). We compared checkpoints after 20,000 additional updates. V10 had already seen both types of demonstrations. The comparisons measure changes during fine-tuning. We verified identical episode IDs, starting factors, instructions and evaluator across 100 completed seed-43 trials per row, with four parallel environments, 20 seconds at 60 Hz, action horizon 100 and temporal ensembling off.
 
-#### Mixed-260 checkpoint sweep (interim, December 28)
+#### Mixed-260 checkpoint sweep
 
-| Additional updates | Logged training loss | Successes on seed 43 |
-| --- | ---: | ---: |
-| +5K | 0.072 | 50/100 |
-| +20K (reused) | 0.058 | 64/100 |
+**Mixed-260 scored highest at +15K, with 79 successful stacks in 100 trials.** At +20K, training loss fell further but the robot completed 15 fewer stacks. Placement was the first unmet stage in 25 trials at +20K, up from 5 at +15K.
 
-The best observed score so far is 64/100 at +20K. The sweep stopped at a configuration checksum check after +5K. There are no verified +10K or +15K scores yet. Choosing a checkpoint on these same trials makes the sweep exploratory. The fixed-step table above always uses +20K.
+Each failure appears once under its first unmet stage. No trial failed first at lift or release. “Unknown” means the trace did not identify a stage.
+
+| Additional updates | Training loss | Successes | Approach | Grasp | Transport | Placement | Unknown |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| +5K | 0.072 | 50/100 | 4 | 17 | 6 | 19 | 4 |
+| +10K | 0.064 | 75/100 | 2 | 14 | 2 | 7 | 0 |
+| +15K | 0.060 | 79/100 | 2 | 10 | 2 | 5 | 2 |
+| +20K | 0.058 | 64/100 | 0 | 4 | 2 | 25 | 5 |
+
+All four checkpoints faced the same 100 seed-43 scenarios. We reused the +20K rollout from the fixed-step comparison. Choosing +15K on these trials makes 79/100 an exploratory result. An independent test would require fresh scenarios. The six-row ablation keeps **64/100 at +20K** so every model has the same update budget.
 
 ## 6. Updating the plan every step — V11 scratch improved from 83% to 90%
 
@@ -149,7 +155,7 @@ Would the robot keep improving if we added more examples? We took the fine-tuned
 - V10 — See `outputs/analysis/act-v10-s42/` for `run.sh`, `resume-30k.sh` and the final success lines in `act-v10-*.eval.log`.
 - V11 — Count successful episode rows in `outputs/analysis/v11-4090/returned/rollout/*s43-off*jsonl`. Use the two released checkpoint IDs in [cup_artifacts.md](cup_artifacts.md).
 - V11 ablations — Under `outputs/analysis/`, see `cup-v11-full-ablation/OUTCOME-2026-12-27.md`, `cup-v11-equal-frame-ablation/OUTCOME.md` and `cup-v11-mixed-260/OUTCOME.md`. Each directory contains its training and evaluation commands in `run.sh` and per-run JSON reports pointing to raw rollouts. Check the two added groups in `diversity.json` and `recovery.json` in the equal-frame directory and the mixed subset in `cup-v11-mixed-260/selection.json`.
-- Mixed-260 sweep — See `outputs/analysis/cup-v11-mixed-260-sweep-s43/progress-2.md` and `status.log`. Check each rollout with [the stage summarizer](../scripts/summarize_cup_stages.py) and compare the [report generator](../scripts/v11/report.py) workload SHA-256 against `52ed8d354e9082db590c3ff068554dc91ce88e2e728dd4816e421991e63f2245`. Loss is the training interval ending at the exact update count.
+- Mixed-260 sweep — See `outputs/analysis/cup-v11-mixed-260-sweep-s43/OUTCOME.md` and `status.log`. Check each rollout with [the stage summarizer](../scripts/summarize_cup_stages.py) and compare the [report generator](../scripts/v11/report.py) workload SHA-256 against `52ed8d354e9082db590c3ff068554dc91ce88e2e728dd4816e421991e63f2245`. Loss is the training interval ending at the exact update count.
 - V11 vs. V12 — Match `episode` in `outputs/analysis/v11-4090/returned/rollout/act-v11-ft-v10-s43-off_20k_h100_20261217-025242.jsonl` and `outputs/rollout/d-v11-final-s43-010000_10k_h100_20261226-081446.jsonl`. Compare `status`, `factors` and `instruction`. Check the starting checkpoint in `outputs/analysis/cup-v12-s42/local/v11-source.json`.
 - December 26 — Start with `outputs/analysis/cup-v12-s42/OUTCOME-2026-12-26.md` and `night/RUN.md` in that directory. Under `outputs/eval-a50-d3-v4/`, use `D-equal-20k.json`, `D-selection.json` and `d-v11-final-s43-010000.json`. The V12 dataset and checkpoint remain local.
 - For each new result, add the dataset revision, run ID, checkpoint, command, evaluation settings, raw log link, what went wrong and what to test next.

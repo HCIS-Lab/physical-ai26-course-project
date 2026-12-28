@@ -82,7 +82,14 @@ Both V11 releases, each with temporal ensembling (TE) off and on, on seeds 42, 7
 
 ### V11 data ablations on seed 43
 
-See the [fixed-step comparison and interim Mixed-260 sweep](docs/report_outline.md#v11-demonstration-mix-at-a-fixed-20k-updates) for the six fine-tuning datasets, matched scenarios and failure counts. These single-seed results are separate from the three-seed TE comparison above.
+The [six-dataset comparison](docs/report_outline.md#v11-demonstration-mix-at-a-fixed-20k-updates) uses +20K throughout, including **64/100 for Mixed-260**. These seed-43 results are separate from the three-seed TE comparison above.
+
+| Mixed-260 checkpoint | +5K | +10K | +15K | +20K |
+| --- | ---: | ---: | ---: | ---: |
+| Successful stacks | 50/100 | 75/100 | **79/100** | 64/100 |
+| Training loss | 0.072 | 0.064 | 0.060 | 0.058 |
+
+The [checkpoint sweep](docs/report_outline.md#mixed-260-checkpoint-sweep) reused the same 100 scenarios for all four checkpoints. The best observed score at +15K is exploratory because those trials also determined which checkpoint scored highest.
 
 ## Upcoming runs
 

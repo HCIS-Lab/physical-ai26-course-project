@@ -67,6 +67,36 @@ We expanded the dataset to 417 episodes and asked whether a new model could matc
 - **Next question** — Could the same model stack more cups if it updated its plan more often?
 - **Sources** — [V11 datasets, checkpoints and test command](cup_artifacts.md) · Seed 43 logs below.
 
+### V11 demonstration mix at a fixed 20K updates
+
+**Full V11 completed 91 stacks.** Removing recovery examples reduced that count to 77. Removing routine variations reduced it to 78. Both changes also reduced the amount of training data. To check whether the missing frames explained the gap, we collected fresh trajectories of the retained type until each dataset was within 0.05% of the full frame count. Neither expanded dataset recovered the full score.
+
+Every row keeps the same 109 V9 demonstrations (89,925 frames). “Only” describes what we added to V9. Full V11 adds 157 nominal demonstrations of routine variations and 151 successful recoveries after a disturbance. The two failure columns count trials where grasp or placement was the first unmet stage. Other failures are omitted from those columns.
+
+| Fine-tuning data | Episodes | Frames | Successes | Grasp failures | Placement failures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full V11 | 417 | 304,726 | **91/100** | 2 | 5 |
+| Diversity only | 266 | 217,510 | 77/100 | 12 | 9 |
+| Recovery only | 260 | 177,141 | 78/100 | 8 | 10 |
+| Diversity only, matched frames | 371 | 304,816 | 72/100 | 26 | 2 |
+| Recovery only, matched frames | 483 | 304,607 | 40/100 | 51 | 7 |
+| Mixed-260 | 260 | 194,589 | 64/100 | 4 | 25 |
+
+**Why 483 episodes?** Recovery recordings start at the correction, so many are short. We added 223 whole recoveries (127,466 frames) or 105 whole routine demonstrations (87,306 frames) to the respective single-group datasets. We used no duplicates or trimmed trajectories. Matching frames leaves the number and length of episodes and the distribution of states different.
+
+**What if we keep roughly the same episode count?** Mixed-260 adds 77 routine demonstrations and 74 recoveries sampled from full V11 without replacement, stratified by source and recovery type using seed 42. At +20K it completed 13 fewer stacks than diversity only and 14 fewer than recovery only. Placement accounted for 25 of its 36 failures. Its frame count falls between those two datasets. These comparisons cannot isolate a benefit from mixing demonstrations or establish data saturation.
+
+**Protocol.** Each run started from V10 at 10K with a fresh optimizer, batch size 4, learning rate 1e-5 and one training seed (42). We compared checkpoints after 20,000 additional updates. V10 had already seen both types of demonstrations. The comparisons measure changes during fine-tuning. We verified identical episode IDs, starting factors, instructions and evaluator across 100 completed seed-43 trials per row, with four parallel environments, 20 seconds at 60 Hz, action horizon 100 and temporal ensembling off.
+
+#### Mixed-260 checkpoint sweep (interim, December 28)
+
+| Additional updates | Logged training loss | Successes on seed 43 |
+| --- | ---: | ---: |
+| +5K | 0.072 | 50/100 |
+| +20K (reused) | 0.058 | 64/100 |
+
+The best observed score so far is 64/100 at +20K. The sweep stopped at a configuration checksum check after +5K. There are no verified +10K or +15K scores yet. Choosing a checkpoint on these same trials makes the sweep exploratory. The fixed-step table above always uses +20K.
+
 ## 6. Updating the plan every step — V11 scratch improved from 83% to 90%
 
 Here, “scratch” means the V11 model trained without earlier cup-stacking examples. We tested whether the arm could make better moves by combining several predictions for the same step. With the same trained model, V11 scratch completed 21 more stacks in 300 trials. The fine-tuned model showed no clear benefit.
@@ -118,6 +148,8 @@ Would the robot keep improving if we added more examples? We took the fine-tuned
 - V9 — Check the training dataset size in `datasets/DanielDo211/cup-stacking-script-v9/meta/info.json`. Count episode rows with status `succeeded` in `outputs/rollout/act_v9_finetune_v4_20k_h100_*.jsonl`. The 100-trial runs end in `20261213-231207`, `20261215-131905` and `20261216-133017`. Exclude the separate 20-trial run.
 - V10 — See `outputs/analysis/act-v10-s42/` for `run.sh`, `resume-30k.sh` and the final success lines in `act-v10-*.eval.log`.
 - V11 — Count successful episode rows in `outputs/analysis/v11-4090/returned/rollout/*s43-off*jsonl`. Use the two released checkpoint IDs in [cup_artifacts.md](cup_artifacts.md).
+- V11 ablations — Under `outputs/analysis/`, see `cup-v11-full-ablation/OUTCOME-2026-12-27.md`, `cup-v11-equal-frame-ablation/OUTCOME.md` and `cup-v11-mixed-260/OUTCOME.md`. Each directory contains its training and evaluation commands in `run.sh` and per-run JSON reports pointing to raw rollouts. Check the two added groups in `diversity.json` and `recovery.json` in the equal-frame directory and the mixed subset in `cup-v11-mixed-260/selection.json`.
+- Mixed-260 sweep — See `outputs/analysis/cup-v11-mixed-260-sweep-s43/progress-2.md` and `status.log`. Check each rollout with [the stage summarizer](../scripts/summarize_cup_stages.py) and compare the [report generator](../scripts/v11/report.py) workload SHA-256 against `52ed8d354e9082db590c3ff068554dc91ce88e2e728dd4816e421991e63f2245`. Loss is the training interval ending at the exact update count.
 - V11 vs. V12 — Match `episode` in `outputs/analysis/v11-4090/returned/rollout/act-v11-ft-v10-s43-off_20k_h100_20261217-025242.jsonl` and `outputs/rollout/d-v11-final-s43-010000_10k_h100_20261226-081446.jsonl`. Compare `status`, `factors` and `instruction`. Check the starting checkpoint in `outputs/analysis/cup-v12-s42/local/v11-source.json`.
 - December 26 — Start with `outputs/analysis/cup-v12-s42/OUTCOME-2026-12-26.md` and `night/RUN.md` in that directory. Under `outputs/eval-a50-d3-v4/`, use `D-equal-20k.json`, `D-selection.json` and `d-v11-final-s43-010000.json`. The V12 dataset and checkpoint remain local.
 - For each new result, add the dataset revision, run ID, checkpoint, command, evaluation settings, raw log link, what went wrong and what to test next.

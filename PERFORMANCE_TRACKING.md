@@ -80,6 +80,10 @@ Both V11 releases, each with temporal ensembling (TE) off and on, on seeds 42, 7
 - E15 (78/100) does not reproduce the 87/100 on the scratch-40K model card for the same seed and environment count. GPU or code differences are not yet ruled out.
 - The TE variant was chosen on these seeds; confirm it on a new seed before quoting 90% as a held-out score.
 
+### V11 data ablations on seed 43
+
+See the [fixed-step comparison and interim Mixed-260 sweep](docs/report_outline.md#v11-demonstration-mix-at-a-fixed-20k-updates) for the six fine-tuning datasets, matched scenarios and failure counts. These single-seed results are separate from the three-seed TE comparison above.
+
 ## Upcoming runs
 
 Claim a run before starting. Match baseline settings using the [evaluation workflow](WORKFLOW.md#5-evaluate-a-checkpoint--simulator).

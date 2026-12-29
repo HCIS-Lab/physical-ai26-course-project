@@ -1,0 +1,44 @@
+{
+  "output_repo_id": "kenpai/cup-stacking-v12",
+  "lerobot_version": "0.4.4",
+  "sources": [
+    {
+      "repo_id": "DanielDo211/cup-stacking-v11-full",
+      "folder_name": "cup-stacking-v11-full",
+      "total_episodes": 417,
+      "total_frames": 304726
+    },
+    {
+      "repo_id": "kenpai/cup-stacking-normal-v1",
+      "folder_name": "cup-stacking-normal-v1",
+      "total_episodes": 89,
+      "total_frames": 72795
+    },
+    {
+      "repo_id": "kenpai/cup-stacking-miss-pilot",
+      "folder_name": "cup-stacking-miss-pilot",
+      "total_episodes": 7,
+      "total_frames": 5184
+    },
+    {
+      "repo_id": "kenpai/cup-stacking-miss-v1",
+      "folder_name": "cup-stacking-miss-v1",
+      "total_episodes": 40,
+      "total_frames": 27702
+    },
+    {
+      "repo_id": "kenpai/cup-stacking-slip-v1",
+      "folder_name": "cup-stacking-slip-v1",
+      "total_episodes": 40,
+      "total_frames": 27566
+    },
+    {
+      "repo_id": "kenpai/cup-stacking-place-v1",
+      "folder_name": "cup-stacking-place-v1",
+      "total_episodes": 38,
+      "total_frames": 7584
+    }
+  ],
+  "total_episodes": 631,
+  "total_frames": 445557
+}

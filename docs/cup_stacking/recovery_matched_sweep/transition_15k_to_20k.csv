@@ -1,0 +1,9 @@
+from_15k,success,approach,grasp,lift,transport,placement,release,unknown
+success,32,0,38,0,1,5,0,1
+approach,0,0,0,0,0,0,0,0
+grasp,4,0,11,0,0,1,0,0
+lift,0,0,0,0,0,0,0,0
+transport,2,0,0,0,0,0,0,0
+placement,2,0,1,0,0,1,0,0
+release,0,0,0,0,0,0,0,0
+unknown,0,0,1,0,0,0,0,0

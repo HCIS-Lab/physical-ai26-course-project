@@ -1,5 +1,7 @@
 # Cup stacking datasets and ACT checkpoints
 
+**Final report resource index:** [Public reproduction resources](reproduction.md) includes the exact V9, V10, V11, V12 and ablation datasets, pinned models, and the Recovery matched-frame checkpoint sweep evidence.
+
 **To run the robot in simulation**, download either V11 checkpoint below. Each includes weights, configuration and normalization statistics. **To train a policy**, download the V11 full dataset, including its videos. You can skip the dataset for evaluation.
 
 ## Which checkpoint should I use?

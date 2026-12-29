@@ -69,6 +69,8 @@ We expanded the dataset to 417 episodes and asked whether a new model could matc
 
 ### V11 demonstration mix at a fixed 20K updates
 
+[Public reproduction resources](reproduction.md) now links the exact released datasets and the later Recovery matched-frame checkpoint sweep (+15K: 77/100, +20K: 40/100). The fixed +20K table below is unchanged.
+
 **Full V11 completed 91 stacks.** Removing recovery examples reduced that count to 77. Removing routine variations reduced it to 78. Both changes also reduced the amount of training data. To check whether the missing frames explained the gap, we collected fresh trajectories of the retained type until each dataset was within 0.05% of the full frame count. Neither expanded dataset recovered the full score.
 
 Every row keeps the same 109 V9 demonstrations (89,925 frames). “Only” describes what we added to V9. Full V11 adds 157 nominal demonstrations of routine variations and 151 successful recoveries after a disturbance. The two failure columns count trials where grasp or placement was the first unmet stage. Other failures are omitted from those columns.
